@@ -20,7 +20,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
   retries: 0,
-  workers: 3,
+  // Dengan 5 Chrome sekaligus, kamera tiruan sesekali tidak memberi gambar.
+  workers: 4,
   fullyParallel: true,
   reporter: [['list']],
   use: {
@@ -30,7 +31,11 @@ export default defineConfig({
     headless: false,
     permissions: ['camera'],
     launchOptions: {
-      args: ['--use-fake-device-for-media-stream'],
+      args: [
+        '--use-fake-device-for-media-stream',
+        // Tanpa ini, kamera tiruan kadang mati sendiri saat beberapa Chrome berjalan bersamaan.
+        '--enable-features=RunVideoCaptureServiceInBrowserProcess',
+      ],
     },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

@@ -9,6 +9,8 @@ const headers = Object.fromEntries(
 
 export default defineConfig({
   plugins: [react()],
+  // Huruf dan gambar selalu jadi berkas sendiri, karena CSP menolak data: untuk huruf.
+  build: { assetsInlineLimit: 0 },
   preview: { headers },
   test: { include: ['src/**/*.test.ts', 'shared/**/*.test.ts', 'api/**/*.test.ts'] },
 });
