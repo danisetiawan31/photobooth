@@ -1,0 +1,18 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #17050a;
+  color: #fff1dc;
+  font-family: system-ui, sans-serif;
+}
+
+.panggung {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
