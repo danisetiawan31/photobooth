@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
-import { type EmpatKanvas, siapkanFrame } from '../cetak/cetak';
+import { type Bahan, ubahBahan } from '../cetak/bahan';
+import { siapkanFrame } from '../cetak/cetak';
 import type { Frame, JenisFrame } from '../frame/frame';
 import { IkonKanan, IkonKiri } from './Ikon';
 import { PratinjauFrame } from './PratinjauFrame';
@@ -15,7 +16,7 @@ const JEDA_SIAPKAN = 400;
 interface Props {
   readonly semua: readonly Frame[];
   readonly pilihan: Frame;
-  readonly foto: EmpatKanvas;
+  readonly bahan: Bahan;
   readonly tanggal: Date;
   readonly gagal: boolean;
   readonly mencetak: boolean;
@@ -25,25 +26,22 @@ interface Props {
 }
 
 /** Salinan kecil supaya sepuluh pratinjau tidak berat di HP. */
-function kecilkan(foto: EmpatKanvas): EmpatKanvas {
-  const satu = (asal: HTMLCanvasElement) => {
-    const skala = Math.min(1, 640 / Math.max(asal.width, asal.height));
-    const kanvas = document.createElement('canvas');
-    kanvas.width = Math.round(asal.width * skala);
-    kanvas.height = Math.round(asal.height * skala);
-    const c = kanvas.getContext('2d');
-    if (c) {
-      c.imageSmoothingQuality = 'high';
-      c.drawImage(asal, 0, 0, kanvas.width, kanvas.height);
-    }
-    return kanvas;
-  };
-  return [satu(foto[0]), satu(foto[1]), satu(foto[2]), satu(foto[3])];
+function kecilkan(asal: HTMLCanvasElement): HTMLCanvasElement {
+  const skala = Math.min(1, 640 / Math.max(asal.width, asal.height));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.round(asal.width * skala);
+  kanvas.height = Math.round(asal.height * skala);
+  const c = kanvas.getContext('2d');
+  if (c) {
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(asal, 0, 0, kanvas.width, kanvas.height);
+  }
+  return kanvas;
 }
 
 export function PilihFrame(props: Props) {
-  const { semua, pilihan, foto, tanggal, gagal, mencetak, onPilih, onPakai, onKembali } = props;
-  const [kecil] = useState(() => kecilkan(foto));
+  const { semua, pilihan, bahan, tanggal, gagal, mencetak, onPilih, onPakai, onKembali } = props;
+  const [kecil] = useState(() => ubahBahan(bahan, kecilkan));
   const awalGeser = useRef<number | null>(null);
   const baruGeser = useRef(false);
   const letak = semua.findIndex((f) => f.id === pilihan.id);
@@ -133,7 +131,7 @@ export function PilihFrame(props: Props) {
                 baruGeser.current = false;
               }}
             >
-              <PratinjauFrame foto={kecil} frame={f} tanggal={tanggal} />
+              <PratinjauFrame bahan={kecil} frame={f} tanggal={tanggal} />
             </button>
           );
         })}

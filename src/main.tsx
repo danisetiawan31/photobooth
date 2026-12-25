@@ -11,7 +11,7 @@ import '@fontsource/outfit/latin-500.css';
 import '@fontsource/outfit/latin-600.css';
 import '@fontsource/quicksand/latin-700.css';
 import '@fontsource-variable/figtree/index.css';
-import { App } from './App';
+import { App, Undangan } from './App';
 import './gaya/kain.css';
 import './gaya/dasar.css';
 import './gaya/layar.css';
@@ -20,7 +20,5 @@ const akar = document.getElementById('root');
 if (!akar) throw new Error('Elemen #root tidak ditemukan');
 
 createRoot(akar).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{location.pathname.startsWith('/undangan') ? <Undangan /> : <App />}</StrictMode>,
 );

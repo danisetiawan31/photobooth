@@ -16,7 +16,10 @@ test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }, info)
   const keluar: string[] = [];
   page.on('request', (r) => {
     const milikSendiri = r.url().startsWith('http://localhost:4173/');
-    if (!/^(blob|data):/.test(r.url()) && (!milikSendiri || r.method() !== 'GET')) {
+    if (
+      !/^(blob|data):/.test(r.url()) &&
+      (!milikSendiri || r.method() !== 'GET' || r.url().includes('/api/'))
+    ) {
       keluar.push(`${r.method()} ${r.url()}`);
     }
   });
@@ -25,8 +28,14 @@ test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }, info)
   await terlihatUtuh(page, 'Buka tirainya');
   await potret('1-pembuka');
   await page.getByRole('button', { name: 'Buka tirainya' }).click();
-  await terlihatUtuh(page, 'Nyalakan kamera');
+  await terlihatUtuh(page, 'Pilih salah satu');
+  await expect(page.getByRole('button', { name: 'Pilih salah satu' })).toBeDisabled();
   await page.waitForTimeout(2000);
+  await potret('1b-cara');
+  await page.getByRole('radio', { name: 'Lagi bareng' }).check();
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await terlihatUtuh(page, 'Nyalakan kamera');
+  await page.waitForTimeout(600);
   await potret('2-izin');
 
   await masukKamera(page);

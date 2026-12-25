@@ -3,11 +3,18 @@ import { expect, type Page } from '@playwright/test';
 /** Hari yang dipakai di desain, supaya hasilnya bisa dicocokkan. */
 export const NATAL = new Date(2026, 11, 25, 21, 30);
 
+/** Membuka tirai lalu memilih foto bareng atau jauhan. */
+export async function pilihCara(page: Page, cara: 'Lagi bareng' | 'Lagi jauhan'): Promise<void> {
+  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await page.getByRole('radio', { name: cara }).check();
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+}
+
 /** Membuka tirai dan menyalakan kamera. Waktu halaman dikendalikan oleh test. */
 export async function masukKamera(page: Page): Promise<void> {
   await page.clock.install({ time: NATAL });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await pilihCara(page, 'Lagi bareng');
   await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
   await kameraHidup(page);
 }
@@ -30,12 +37,12 @@ export async function jepret(page: Page, detik = 3): Promise<void> {
   await page.clock.runFor(1300);
 }
 
-export async function empatFoto(page: Page): Promise<void> {
+export async function empatFoto(page: Page, selesai = 'Bagus semua'): Promise<void> {
   for (const n of [1, 2, 3, 4]) {
     await expect(page.getByText(`Pose ${String(n)} dari 4`)).toBeVisible();
     await jepret(page);
   }
-  await expect(page.getByRole('heading', { name: 'Bagus semua' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: selesai })).toBeVisible();
 }
 
 export async function sampaiHasil(page: Page): Promise<void> {
@@ -49,8 +56,8 @@ export async function jadi(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Ini kita' })).toBeVisible({ timeout: 10_000 });
 }
 
-export async function sampaiPilih(page: Page): Promise<void> {
-  await empatFoto(page);
+export async function sampaiPilih(page: Page, selesai?: string): Promise<void> {
+  await empatFoto(page, selesai);
   await page.getByRole('button', { name: 'Pilih framenya' }).click();
   await expect(page.getByRole('heading', { name: 'Pilih framenya' })).toBeVisible();
 }

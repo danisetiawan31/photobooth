@@ -22,7 +22,7 @@ describe('masalah kamera', () => {
 
   it('mengenali browser tanpa kamera', async () => {
     vi.stubGlobal('navigator', {});
-    await expect(mintaKamera()).rejects.toBeInstanceOf(KameraTidakDidukung);
+    await expect(mintaKamera('lebar')).rejects.toBeInstanceOf(KameraTidakDidukung);
     expect(bacaMasalah(new KameraTidakDidukung())).toBe('tidak-didukung');
   });
 
@@ -34,7 +34,7 @@ describe('masalah kamera', () => {
       .mockRejectedValueOnce(new DOMException('x', 'NotReadableError'))
       .mockResolvedValue('aliran');
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
-    const hasil = sambungLagi();
+    const hasil = sambungLagi('lebar');
     await vi.runAllTimersAsync();
     expect(await hasil).toBe('aliran');
   });
@@ -42,14 +42,14 @@ describe('masalah kamera', () => {
   it('tidak memaksa bila izinnya ditolak', async () => {
     const getUserMedia = vi.fn().mockRejectedValue(new DOMException('x', 'NotAllowedError'));
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
-    await expect(sambungLagi()).rejects.toThrow();
+    await expect(sambungLagi('lebar')).rejects.toThrow();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
   });
 
   it('meminta kamera depan tanpa suara', async () => {
     const getUserMedia = vi.fn().mockResolvedValue('aliran');
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
-    await mintaKamera();
+    await mintaKamera('lebar');
     expect(getUserMedia).toHaveBeenCalledWith(
       expect.objectContaining({
         audio: false,

@@ -3,6 +3,8 @@
   "framework": "vite",
   "buildCommand": "npm run check",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "regions": ["sin1"],
   "headers": [
     {
       "source": "/(.*)",

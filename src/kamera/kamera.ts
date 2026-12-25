@@ -25,13 +25,21 @@ export function bacaMasalah(sebab: unknown): MasalahKamera {
   }
 }
 
-export async function mintaKamera(): Promise<MediaStream> {
+/** 'tegak' untuk satu orang: kamera HP memberi sudut pandang lebih luas di bentuk 4:3. */
+export type BentukKamera = 'lebar' | 'tegak';
+
+const UKURAN: Record<BentukKamera, MediaTrackConstraints> = {
+  lebar: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+  tegak: { width: { ideal: 1600 }, height: { ideal: 1200 } },
+};
+
+export async function mintaKamera(bentuk: BentukKamera): Promise<MediaStream> {
   if (!('mediaDevices' in navigator) || !('getUserMedia' in navigator.mediaDevices)) {
     throw new KameraTidakDidukung();
   }
   return navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+    video: { facingMode: 'user', ...UKURAN[bentuk] },
   });
 }
 
@@ -41,14 +49,14 @@ const JEDA_COBA = 700;
  * Menyambung lagi kamera yang terputus. Sesaat setelah terputus, perangkat sering belum
  * terbaca atau masih dianggap terpakai, jadi dicoba beberapa kali sebelum menyerah.
  */
-export async function sambungLagi(sisa = 3): Promise<MediaStream> {
+export async function sambungLagi(bentuk: BentukKamera, sisa = 3): Promise<MediaStream> {
   try {
-    return await mintaKamera();
+    return await mintaKamera(bentuk);
   } catch (sebab) {
     const masalah = bacaMasalah(sebab);
     if (sisa <= 1 || (masalah !== 'tidak-ada' && masalah !== 'dipakai')) throw sebab;
     await new Promise((lanjut) => setTimeout(lanjut, JEDA_COBA));
-    return sambungLagi(sisa - 1);
+    return sambungLagi(bentuk, sisa - 1);
   }
 }
 
@@ -56,17 +64,18 @@ export async function sambungLagi(sisa = 3): Promise<MediaStream> {
 const SISI_TERPANJANG = 1600;
 
 /**
- * Mengambil seluruh area bidik seperti yang terlihat di layar, termasuk pantulan cerminnya.
+ * Mengambil area bidik seperti yang terlihat di layar, termasuk pantulan cerminnya.
+ * Isi `rasio` bila yang disimpan harus lebih lebar daripada yang terlihat.
  * Mengembalikan null bila kamera belum memberi gambar.
  */
-export function ambilFoto(video: HTMLVideoElement): HTMLCanvasElement | null {
+export function ambilFoto(
+  video: HTMLVideoElement,
+  rasio = video.clientWidth / video.clientHeight,
+): HTMLCanvasElement | null {
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
   // Kamera yang baru terputus bisa memberi gambar kosong berukuran 2x2.
   if (video.videoWidth < 16 || video.clientWidth === 0) return null;
-  const p = potongTengah(
-    { w: video.videoWidth, h: video.videoHeight },
-    video.clientWidth / video.clientHeight,
-  );
+  const p = potongTengah({ w: video.videoWidth, h: video.videoHeight }, rasio);
   const skala = Math.min(1, SISI_TERPANJANG / Math.max(p.w, p.h));
   const kanvas = document.createElement('canvas');
   kanvas.width = Math.round(p.w * skala);

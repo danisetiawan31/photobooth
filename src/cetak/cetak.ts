@@ -7,20 +7,16 @@ import {
 } from '../frame/frame';
 import { potongTengah, SKALA_GARIS } from '../frame/potong';
 import type { TeksFrame } from '../frame/frame';
+import { type Bahan, bagianFoto } from './bahan';
 import { garisDigital } from './digital';
 import { hitamPutihHangat } from './nada';
-
-export type EmpatKanvas = readonly [
-  HTMLCanvasElement,
-  HTMLCanvasElement,
-  HTMLCanvasElement,
-  HTMLCanvasElement,
-];
 
 type Konteks = CanvasRenderingContext2D;
 
 /** Foto digambar sedikit melewati lubang supaya tidak ada celah di tepinya. */
 const LEBIH = 1.5;
+const TEBAL_PEMISAH = 6;
+const WARNA_PEMISAH = '#fff6e9';
 
 const siap = new Map<string, Promise<HTMLImageElement>>();
 
@@ -76,17 +72,19 @@ function pasang(c: Konteks, [a, b, d, e, x, y]: Matriks, skala: number): void {
   c.setTransform(a * skala, b * skala, d * skala, e * skala, x * skala, y * skala);
 }
 
+/** Menggambar satu foto di bagian `x` sampai `x + w` dari kotaknya. */
 function gambarFoto(
   c: Konteks,
   foto: HTMLCanvasElement,
   letak: LetakFoto,
+  { x, w }: { readonly x: number; readonly w: number },
   skala: number,
   hitamPutih: boolean,
 ): void {
-  const { w, h, m } = letak;
+  const { h, m } = letak;
   const p = potongTengah({ w: foto.width, h: foto.height }, w / h, SKALA_GARIS);
   const lebih = LEBIH / Math.hypot(m[0], m[1]) / skala;
-  const tujuan = [-lebih, -lebih, w + 2 * lebih, h + 2 * lebih] as const;
+  const tujuan = [x - lebih, -lebih, w + 2 * lebih, h + 2 * lebih] as const;
   pasang(c, m, skala);
   if (!hitamPutih) {
     c.drawImage(foto, p.x, p.y, p.w, p.h, ...tujuan);
@@ -101,6 +99,14 @@ function gambarFoto(
   hitamPutihHangat(data.data);
   b.putImageData(data, 0, 0);
   c.drawImage(bantu, ...tujuan);
+}
+
+/** Garis tipis di antara dua foto yang latarnya berbeda. */
+function gambarPemisah(c: Konteks, { w, h, m }: LetakFoto, skala: number): void {
+  const tebal = TEBAL_PEMISAH / Math.hypot(m[0], m[1]);
+  pasang(c, m, skala);
+  c.fillStyle = WARNA_PEMISAH;
+  c.fillRect((w - tebal) / 2, -tebal, tebal, h + 2 * tebal);
 }
 
 function gambarTeks(c: Konteks, { isi, letak }: TeksFrame, skala: number): void {
@@ -146,7 +152,7 @@ function gambarDigital(c: Konteks, teks: string, m: Matriks, skala: number): voi
 /** Menggambar foto, frame, dan tanggal memenuhi `kanvas`. */
 export async function gambarFrame(
   kanvas: HTMLCanvasElement,
-  foto: EmpatKanvas,
+  bahan: Bahan,
   frame: Frame,
   tanggal: Date,
   ukuran: UkuranFrame,
@@ -155,7 +161,11 @@ export async function gambarFrame(
   const c = konteks(kanvas);
   const skala = kanvas.width / LEBAR_CETAK;
   for (const letak of frame.foto) {
-    gambarFoto(c, foto[letak.pose], letak, skala, frame.hitamPutih ?? false);
+    const bagian = bagianFoto(bahan, letak);
+    for (const { foto, ...tempat } of bagian) {
+      gambarFoto(c, foto, letak, tempat, skala, frame.hitamPutih ?? false);
+    }
+    if (bagian.length > 1 && !frame.berpemisah) gambarPemisah(c, letak, skala);
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
@@ -163,11 +173,11 @@ export async function gambarFrame(
   if (frame.digital) gambarDigital(c, frame.digital.isi(tanggal), frame.digital.m, skala);
 }
 
-export async function cetak(foto: EmpatKanvas, frame: Frame, tanggal: Date): Promise<Blob> {
+export async function cetak(bahan: Bahan, frame: Frame, tanggal: Date): Promise<Blob> {
   const kanvas = document.createElement('canvas');
   kanvas.width = LEBAR_CETAK;
   kanvas.height = TINGGI_CETAK;
-  await gambarFrame(kanvas, foto, frame, tanggal, 'penuh');
+  await gambarFrame(kanvas, bahan, frame, tanggal, 'penuh');
   return new Promise((selesai, gagal) => {
     kanvas.toBlob(
       (blob) => {

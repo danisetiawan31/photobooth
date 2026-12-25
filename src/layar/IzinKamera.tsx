@@ -1,35 +1,31 @@
 import type { StatusKamera } from '../kamera/useKamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
-import kursi from './gambar/kursi.webp';
+import { type Mode, NASKAH } from '../sesi/naskah';
+import { LayarKursi } from './LayarKursi';
 
 interface Props {
+  readonly jenis: Mode['jenis'];
   readonly status: StatusKamera;
   readonly onNyalakan: () => void;
+  readonly onGantiCara?: () => void;
 }
 
-export function IzinKamera({ status, onNyalakan }: Props) {
+export function IzinKamera({ jenis, status, onNyalakan, onGantiCara }: Props) {
   const menunggu = status.jenis === 'menyala';
-  const pesan =
-    status.jenis === 'gagal'
-      ? PESAN_MASALAH[status.masalah]
-      : {
-          judul: 'Duduk yang dekat',
-          saran: 'Taruh HP atau laptopnya di depan kalian, lalu nyalakan kameranya.',
-        };
+  const { izin } = NASKAH[jenis];
+  const pesan = status.jenis === 'gagal' ? PESAN_MASALAH[status.masalah] : izin;
 
   return (
-    <main className="izin">
-      <div className="kata" aria-live="polite">
-        <h1>{pesan.judul}</h1>
-        <p>{pesan.saran}</p>
-      </div>
-      <img src={kursi} alt="" className="kursi" />
-      <div className="bawah">
-        <p className="kecil">Fotonya tetap di perangkat ini, tidak dikirim ke mana pun.</p>
-        <button type="button" className="utama" disabled={menunggu} onClick={onNyalakan}>
-          {menunggu ? 'Menunggu izin' : status.jenis === 'gagal' ? 'Coba lagi' : 'Nyalakan kamera'}
+    <LayarKursi judul={pesan.judul} isi={pesan.saran} terisi={jenis !== 'dani'}>
+      <p className="kecil">{izin.janji}</p>
+      <button type="button" className="utama" disabled={menunggu} onClick={onNyalakan}>
+        {menunggu ? 'Menunggu izin' : status.jenis === 'gagal' ? 'Coba lagi' : 'Nyalakan kamera'}
+      </button>
+      {onGantiCara && (
+        <button type="button" className="tautan" disabled={menunggu} onClick={onGantiCara}>
+          Ganti cara foto
         </button>
-      </div>
-    </main>
+      )}
+    </LayarKursi>
   );
 }

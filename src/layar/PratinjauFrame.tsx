@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { type EmpatKanvas, gambarFrame } from '../cetak/cetak';
+import type { Bahan } from '../cetak/bahan';
+import { gambarFrame } from '../cetak/cetak';
 import type { Frame } from '../frame/frame';
 
 interface Props {
-  readonly foto: EmpatKanvas;
+  readonly bahan: Bahan;
   readonly frame: Frame;
   readonly tanggal: Date;
 }
 
 /** Foto kalian di dalam satu frame, ukuran kecil. */
-export function PratinjauFrame({ foto, frame, tanggal }: Props) {
+export function PratinjauFrame({ bahan, frame, tanggal }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [keadaan, setKeadaan] = useState<'memuat' | 'jadi' | 'gagal'>('memuat');
 
   useEffect(() => {
     if (!ref.current) return;
     let batal = false;
-    gambarFrame(ref.current, foto, frame, tanggal, 'kecil').then(
+    gambarFrame(ref.current, bahan, frame, tanggal, 'kecil').then(
       () => {
         if (!batal) setKeadaan('jadi');
       },
@@ -27,7 +28,7 @@ export function PratinjauFrame({ foto, frame, tanggal }: Props) {
     return () => {
       batal = true;
     };
-  }, [foto, frame, tanggal]);
+  }, [bahan, frame, tanggal]);
 
   return (
     <>

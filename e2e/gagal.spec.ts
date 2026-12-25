@@ -5,6 +5,7 @@ import {
   kameraHidup,
   kartuTengah,
   masukKamera,
+  pilihCara,
   sampaiHasil,
   sampaiPilih,
   terlihatUtuh,
@@ -31,7 +32,7 @@ for (const [nama, judul] of [
   test(`kamera gagal (${nama}) lalu berhasil dicoba lagi`, async ({ page }) => {
     await kameraGagalSekali(page, nama);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Buka tirainya' }).click();
+    await pilihCara(page, 'Lagi bareng');
     await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
     await expect(page.getByRole('heading', { name: judul })).toBeVisible();
     await terlihatUtuh(page, 'Coba lagi');
@@ -74,7 +75,7 @@ test('kamera tanpa gambar dinyalakan ulang sendiri', async ({ page }) => {
   });
   await page.clock.install();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await pilihCara(page, 'Lagi bareng');
   await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
   await expect(page.getByText('Menyiapkan kamera')).toBeVisible();
   await page.clock.runFor(4000);
@@ -87,7 +88,7 @@ test('kamera tanpa gambar tidak membuat pengguna menunggu selamanya', async ({ p
   });
   await page.clock.install();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await pilihCara(page, 'Lagi bareng');
   await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
   await expect(page.getByText('Menyiapkan kamera')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Jepret' })).toBeDisabled();
@@ -103,7 +104,7 @@ test('browser tanpa kamera diarahkan ke Safari atau Chrome', async ({ page }) =>
     Reflect.deleteProperty(Navigator.prototype, 'mediaDevices');
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await pilihCara(page, 'Lagi bareng');
   await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
   await expect(page.getByText(/Safari atau Chrome/)).toBeVisible();
 });

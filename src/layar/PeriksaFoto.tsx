@@ -1,25 +1,27 @@
 import { useState } from 'react';
-import type { EmpatKanvas } from '../cetak/cetak';
-import { SKALA_GARIS } from '../frame/potong';
+import type { EmpatKanvas } from '../cetak/bahan';
+import { type Mode, NASKAH } from '../sesi/naskah';
 import { NOMOR_POSE, type NomorPose } from '../sesi/pose';
-import { GambarFoto, RASIO_KECIL } from './GambarFoto';
+import { FotoJadi } from './Pasangan';
 import { Yakin } from './Yakin';
 
 interface Props {
+  readonly mode: Mode;
   readonly foto: EmpatKanvas;
   readonly onUlangi: (pose: NomorPose) => void;
   readonly onUlangSemua: () => void;
   readonly onLanjut: () => void;
 }
 
-export function PeriksaFoto({ foto, onUlangi, onUlangSemua, onLanjut }: Props) {
+export function PeriksaFoto({ mode, foto, onUlangi, onUlangSemua, onLanjut }: Props) {
   const [yakin, setYakin] = useState(false);
+  const { judul, lembar, lanjut } = NASKAH[mode.jenis].periksa;
 
   return (
     <main className="periksa">
       <header className="kepala">
         <small>4 foto selesai</small>
-        <h1>Bagus semua</h1>
+        <h1>{judul}</h1>
         <p>Ketuk foto yang mau diulang.</p>
       </header>
       <div className="lembar">
@@ -32,14 +34,14 @@ export function PeriksaFoto({ foto, onUlangi, onUlangSemua, onLanjut }: Props) {
               onUlangi(n);
             }}
           >
-            <GambarFoto foto={foto[n]} rasio={RASIO_KECIL} skala={SKALA_GARIS} keterangan="" />
+            <FotoJadi mode={mode} pose={n} foto={foto[n]} />
           </button>
         ))}
-        <p>Dani &amp; Nasywa</p>
+        <p>{lembar}</p>
       </div>
       <div className="bawah">
         <button type="button" className="utama" onClick={onLanjut}>
-          Pilih framenya
+          {lanjut}
         </button>
         <button
           type="button"

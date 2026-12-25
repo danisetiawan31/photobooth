@@ -78,12 +78,273 @@
   content: '';
 }
 
-/* Izin kamera */
+/* Pilih cara foto */
+.cara {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(12px, 2.4dvh, 22px);
+  animation: muncul 0.4s ease backwards;
+}
+
+/* Menunggu tirainya selesai terbuka */
+.cara.baru {
+  animation-delay: 1.1s;
+}
+
+.cara h1 {
+  font: 400 clamp(32px, 5.4dvh, 48px) / 1.1 var(--judul);
+  text-align: center;
+}
+
+.pilihan {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+}
+
+.pilihan label {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  max-height: 270px;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 11px;
+  background: #fff6e9;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgb(8 0 2 / 0.55);
+  color: var(--merah);
+  cursor: pointer;
+}
+
+.pilihan label:has(:checked) {
+  box-shadow:
+    0 0 0 4px #ffb877,
+    0 12px 28px rgb(8 0 2 / 0.55);
+}
+
+.pilihan label:has(:focus-visible) {
+  outline: 3px solid var(--krem);
+  outline-offset: 6px;
+}
+
+.pilihan input {
+  position: absolute;
+  right: 16px;
+  bottom: 19px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  border: 2px solid rgb(92 10 18 / 0.35);
+  border-radius: 50%;
+  cursor: inherit;
+  outline: 0;
+}
+
+.pilihan input:checked {
+  border: 9px solid #c8232f;
+}
+
+.pilihan img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.pilihan strong {
+  display: block;
+  font: 400 28px/1.1 var(--judul);
+}
+
+.pilihan small {
+  font-size: 15px;
+}
+
+/* Kode rahasia */
+.kode {
+  display: grid;
+  align-content: center;
+  gap: clamp(16px, 4dvh, 34px);
+}
+
+.kode form {
+  display: grid;
+  gap: 8px;
+}
+
+.kode label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.kode input {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 18px;
+  background: #fff6e9;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  color: var(--merah);
+  font: 600 20px/1.2 var(--huruf);
+}
+
+.kode input:focus-visible {
+  outline: 3px solid var(--krem-tua);
+  outline-offset: 2px;
+}
+
+.kode input[aria-invalid='true'] {
+  border-color: #ff8d7a;
+}
+
+.kode form p {
+  min-height: 24px;
+  font-size: 15px;
+}
+
+/* Kirim tautan */
+.undang {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(8px, 1.6dvh, 16px);
+}
+
+.ruang-tiket {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+/* Tinggi tiket mengikuti lebarnya, jadi lebarnya dihitung dari ruang yang tersisa. */
+.tiket {
+  width: min(100cqw, (100cqh - 92px) / 0.82);
+  overflow: hidden;
+  background: #fff6e9;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgb(8 0 2 / 0.6);
+  color: var(--merah);
+}
+
+.tiket-foto {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 13px 13px 11px;
+}
+
+.tiket .berdua {
+  height: auto;
+  aspect-ratio: 1.22;
+  border-radius: 4px;
+}
+
+.tiket .berdua > * {
+  height: 100%;
+}
+
+.tiket > img {
+  width: 100%;
+  background: radial-gradient(circle at 70% 40%, #7a2a25, #2a070d 75%);
+  aspect-ratio: 1.3;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+/* Ruangnya pendek: keempat foto berjajar satu baris. */
+@container (height < 330px) {
+  .tiket {
+    width: min(100cqw, (100cqh - 92px) / 0.21);
+  }
+
+  .tiket-foto {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .tiket > img {
+    aspect-ratio: 5;
+  }
+}
+
+.tiket dl {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 18px;
+  align-items: end;
+  margin: 0;
+  padding: 11px 18px 13px;
+  border-top: 2px dashed rgb(92 10 18 / 0.3);
+}
+
+/* Sobekan tiket di kiri dan kanan */
+.tiket dl::before,
+.tiket dl::after {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: 22px;
+  height: 22px;
+  background: #35080e;
+  border-radius: 50%;
+  content: '';
+}
+
+.tiket dl::after {
+  right: -12px;
+  left: auto;
+}
+
+.tiket dt {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tiket dd {
+  margin: 0;
+  font: 400 clamp(28px, 4.4dvh, 38px) / 1 var(--judul);
+}
+
+.tiket .nasywa {
+  font-family: var(--sambung);
+}
+
+.isi-undangan {
+  display: grid;
+  gap: 10px;
+}
+
+.pesan {
+  padding: 13px 18px;
+  background: #7d1922;
+  border-radius: 18px 18px 4px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* Ketiga pesan panjangnya berbeda, tetapi tombol di bawahnya tidak boleh ikut bergeser. */
+.pesan p {
+  min-height: 2.8em;
+  text-wrap: wrap;
+}
+
+.pesan a {
+  color: var(--krem-tua);
+  text-underline-offset: 4px;
+}
+
+/* Izin kamera dan layar lain yang bergambar kursi */
 .izin {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 14px;
-  animation: muncul 0.7s ease 1.1s backwards;
+  animation: muncul 0.4s ease backwards;
 }
 
 .izin .kursi {
@@ -102,6 +363,10 @@
 .izin .bawah {
   grid-row: 3;
   gap: 12px;
+}
+
+.kecil:empty {
+  display: none;
 }
 
 /* Kamera */
@@ -123,6 +388,11 @@
   container-type: size;
 }
 
+.bidikan {
+  position: absolute;
+  inset: 0;
+}
+
 .bidik video,
 .bidik canvas {
   position: absolute;
@@ -133,6 +403,53 @@
 
 .bidik video {
   transform: scaleX(-1);
+}
+
+/* Dua orang berdampingan, Dani di kiri dan Nasywa di kanan */
+.berdua {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff6e9;
+}
+
+.berdua > * {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Bentuknya sama dengan kotak foto paling sempit, jadi yang terlihat sama dengan yang tercetak. */
+.bidik.dua {
+  display: grid;
+  place-content: center;
+  background: none;
+  box-shadow: none;
+}
+
+.dua .berdua {
+  width: min(100cqw, 100cqh * 1.22);
+  height: auto;
+  aspect-ratio: 1.22;
+  gap: 5px;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgb(255 214 170 / 0.28),
+    0 14px 34px rgb(8 0 2 / 0.7);
+}
+
+.dua .berdua > * {
+  position: relative;
+  background: #0b0205;
+}
+
+.dua .bidikan {
+  overflow: hidden;
 }
 
 /*
@@ -146,6 +463,12 @@
   height: calc(min(100cqh, 100cqw / var(--lebar)) * var(--skala));
   margin: auto;
   box-shadow: 0 0 0 100vmax rgb(18 3 7 / 0.42);
+}
+
+.dua .garis {
+  transition:
+    width 0.3s ease,
+    height 0.3s ease;
 }
 
 .garis i {
@@ -273,8 +596,9 @@
   border: 3px solid #ffb877;
 }
 
-.film img,
-.film canvas {
+.film .berdua,
+.film > button > img,
+.film > button > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -282,12 +606,22 @@
   object-fit: cover;
 }
 
-.film img {
+.film button:disabled .berdua,
+.film button:disabled > img {
   opacity: 0.5;
+}
+
+.film .berdua > * {
+  object-position: 50% 30%;
+}
+
+.film i {
+  background: #2a070d;
 }
 
 .film span {
   position: relative;
+  z-index: 1;
   font: 400 28px/1 var(--judul);
   text-shadow: 0 1px 8px var(--gelap);
 }
@@ -386,6 +720,15 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+.lembar .berdua {
+  height: auto;
+  aspect-ratio: 1.22;
+}
+
+.lembar .berdua > * {
+  height: 100%;
 }
 
 .lembar p {
@@ -716,6 +1059,46 @@
     aspect-ratio: 426 / 348;
   }
 
+  .cara {
+    max-width: min(760px, 84vw);
+  }
+
+  .cara .pilihan {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .pilihan label {
+    max-height: 100%;
+    flex: 1;
+  }
+
+  .cara .utama {
+    max-width: 400px;
+    justify-self: center;
+  }
+
+  .undang {
+    max-width: min(900px, 86vw);
+    padding-inline: 0;
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 360px);
+    column-gap: clamp(18px, 3vw, 48px);
+  }
+
+  .undang > * {
+    grid-column: 2;
+  }
+
+  .undang .ruang-tiket {
+    grid-row: 1 / -1;
+    grid-column: 1;
+  }
+
+  .undang .kepala {
+    align-self: end;
+  }
+
   .periksa {
     grid-template-rows: 1fr 1fr;
     grid-template-columns: auto minmax(236px, 340px);
@@ -814,5 +1197,56 @@
 
   .izin .kursi {
     opacity: 0.4;
+  }
+
+  .cara h1 {
+    font-size: 29px;
+  }
+
+  .pilihan strong {
+    font-size: 24px;
+  }
+
+  .undang {
+    row-gap: 8px;
+  }
+
+  .undang .kepala small {
+    display: none;
+  }
+
+  .undang .bawah {
+    gap: 6px;
+  }
+
+  .undang .utama {
+    min-height: 46px;
+  }
+
+  .undang .kedua,
+  .undang .tautan {
+    min-height: 44px;
+  }
+
+  .pesan {
+    padding: 7px 14px;
+    font-size: 15px;
+  }
+
+  .undang .kecil {
+    font-size: 14px;
+  }
+
+  .kode {
+    gap: 10px;
+  }
+
+  .kode .kata h1 {
+    font-size: 34px;
+  }
+
+  .kode input,
+  .kode .utama {
+    min-height: 46px;
   }
 }

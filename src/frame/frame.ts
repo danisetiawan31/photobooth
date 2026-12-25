@@ -4,8 +4,12 @@ import type { Ukuran } from './potong';
 /** Urutan a, b, c, d, e, f seperti di Canvas: skala, miring, dan geser. */
 export type Matriks = readonly [number, number, number, number, number, number];
 
+export type Orang = 'dani' | 'nasywa';
+
 export interface LetakFoto extends Ukuran {
   readonly pose: NomorPose;
+  /** Diisi bila kotak ini milik satu orang di foto jauhan. Selain itu, kotaknya dibagi dua. */
+  readonly milik?: Orang;
   readonly m: Matriks;
 }
 
@@ -47,6 +51,8 @@ export interface Frame {
   /** Tanggal berupa angka digital seperti di layar kamera lama. */
   readonly digital?: { readonly isi: (tanggal: Date) => string; readonly m: Matriks };
   readonly hitamPutih?: boolean;
+  /** Desainnya sudah punya pemisah di tengah foto, misalnya kusen jendela. */
+  readonly berpemisah?: boolean;
 }
 
 export const LEBAR_CETAK = 1080;

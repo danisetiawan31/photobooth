@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { bacaMasalah, type MasalahKamera, mintaKamera, sambungLagi } from './kamera';
+import {
+  bacaMasalah,
+  type BentukKamera,
+  type MasalahKamera,
+  mintaKamera,
+  sambungLagi,
+} from './kamera';
 
 export type StatusKamera =
   | { readonly jenis: 'mati' }
@@ -23,7 +29,7 @@ function hentikan(aliran: MediaStream | null) {
   });
 }
 
-export function useKamera(): Kamera {
+export function useKamera(bentuk: BentukKamera): Kamera {
   const [status, setStatus] = useState<StatusKamera>(MATI);
   const aktif = useRef<MediaStream | null>(null);
   // Permintaan lama yang baru dijawab setelah ada permintaan lain harus diabaikan.
@@ -62,8 +68,8 @@ export function useKamera(): Kamera {
 
   const nyalakan = useCallback(() => {
     sudahDiulang.current = false;
-    return minta(mintaKamera);
-  }, [minta]);
+    return minta(() => mintaKamera(bentuk));
+  }, [minta, bentuk]);
 
   const macet = useCallback(() => {
     if (sudahDiulang.current) {
@@ -71,8 +77,8 @@ export function useKamera(): Kamera {
       return;
     }
     sudahDiulang.current = true;
-    void minta(mintaKamera);
-  }, [lepas, minta]);
+    void minta(() => mintaKamera(bentuk));
+  }, [lepas, minta, bentuk]);
 
   // Telepon masuk atau pindah aplikasi bisa mematikan kamera. Nyalakan lagi saat kembali.
   useEffect(() => {
@@ -82,7 +88,7 @@ export function useKamera(): Kamera {
       if (document.visibilityState !== 'visible') return;
       if (jalur.some((t) => t.readyState === 'ended')) {
         sudahDiulang.current = false;
-        void minta(sambungLagi);
+        void minta(() => sambungLagi(bentuk));
       }
     };
     document.addEventListener('visibilitychange', periksa);
@@ -95,7 +101,7 @@ export function useKamera(): Kamera {
         t.removeEventListener('ended', periksa);
       });
     };
-  }, [status, minta]);
+  }, [status, minta, bentuk]);
 
   useEffect(
     () => () => {

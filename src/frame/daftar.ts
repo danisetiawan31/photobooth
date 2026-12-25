@@ -120,6 +120,7 @@ export const FRAME = [
     gambar: kebun,
     kecil: kebunKecil,
     foto: LETAK.kebun.foto,
+    berpemisah: true,
     teks: (t) => isi(LETAK.kebun.teks.tanggal, tanggalPanjang(t)),
   },
   {
@@ -155,7 +156,13 @@ export const FRAME = [
   },
 ] as const satisfies readonly Frame[];
 
-const RASIO = FRAME.flatMap((f: Frame) => f.foto.map((k) => k.w / k.h));
+const KOTAK = FRAME.flatMap((f: Frame) => f.foto);
+const RASIO = KOTAK.map((k) => k.w / k.h);
 /** Bentuk kotak foto paling sempit dan paling lebar di antara semua frame. */
 export const RASIO_SEMPIT = Math.min(...RASIO);
 export const RASIO_LEBAR = Math.max(...RASIO);
+
+/** Bentuk setengah kotak yang paling sempit, dipakai untuk layar kamera foto jauhan. */
+export const RASIO_PARUH = RASIO_SEMPIT / 2;
+/** Semua bentuk potongan yang dipakai untuk foto satu orang. */
+export const RASIO_SEORANG = KOTAK.map((k) => k.w / k.h / (k.milik ? 1 : 2));
