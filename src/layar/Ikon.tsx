@@ -22,3 +22,19 @@ export function IkonWaktu() {
     </svg>
   );
 }
+
+export function IkonKiri() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 5 L8 12 L15 19" {...GARIS} />
+    </svg>
+  );
+}
+
+export function IkonKanan() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5 L16 12 L9 19" {...GARIS} />
+    </svg>
+  );
+}

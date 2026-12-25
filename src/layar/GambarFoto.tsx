@@ -10,6 +10,8 @@ interface Props {
 }
 
 const LEBAR = 480;
+/** Bentuk foto kecil di layar kamera dan periksa. */
+export const RASIO_KECIL = 4 / 3;
 
 export function GambarFoto({ foto, rasio, skala = 1, keterangan }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);

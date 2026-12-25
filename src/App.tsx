@@ -1,7 +1,8 @@
 import { useEffect, useReducer, useState } from 'react';
 import { namaBerkas } from './bagikan/bagikan';
 import { cetak, siapkanFrame } from './cetak/cetak';
-import { BOARDING } from './frame/boarding';
+import { FRAME } from './frame/daftar';
+import type { Frame } from './frame/frame';
 import { useKamera } from './kamera/useKamera';
 import { BidikKamera } from './layar/BidikKamera';
 import type { Hasil } from './layar/hasil';
@@ -10,9 +11,9 @@ import { IzinKamera } from './layar/IzinKamera';
 import { Panggung } from './layar/Panggung';
 import { Pembuka } from './layar/Pembuka';
 import { PeriksaFoto } from './layar/PeriksaFoto';
+import { PilihFrame } from './layar/PilihFrame';
 import { type Aksi, fotoLengkap, jalankanSesi, type Sesi, sesiAwal } from './sesi/sesi';
 
-const FRAME = BOARDING;
 const TANGGAL_LAYAR = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
 
 type Cetakan = 'diam' | 'mencetak' | 'gagal';
@@ -20,6 +21,10 @@ type Cetakan = 'diam' | 'mencetak' | 'gagal';
 export function App() {
   const [terbuka, setTerbuka] = useState(false);
   const [mulai, setMulai] = useState(false);
+  /** Foto sudah diperiksa, sekarang memilih frame. */
+  const [memilih, setMemilih] = useState(false);
+  const [frame, setFrame] = useState<Frame>(FRAME[0]);
+  const [tanggal, setTanggal] = useState(() => new Date());
   const [cetakan, setCetakan] = useState<Cetakan>('diam');
   const [hasil, setHasil] = useState<Hasil | null>(null);
   const [tersimpan, setTersimpan] = useState(false);
@@ -31,10 +36,11 @@ export function App() {
   const { status, nyalakan, matikan, macet } = useKamera();
   const foto = fotoLengkap(sesi);
 
-  // Frame diunduh selagi kalian bergaya. Bila gagal, dicoba lagi saat mencetak.
+  // Gambar kecil semua frame diunduh selagi kalian bergaya. Yang gagal dicoba lagi nanti.
   useEffect(() => {
-    if (terbuka) siapkanFrame(FRAME, new Date()).catch(() => undefined);
-  }, [terbuka]);
+    if (!mulai) return;
+    for (const f of FRAME) siapkanFrame(f, new Date(), 'kecil').catch(() => undefined);
+  }, [mulai]);
 
   const adaFoto = sesi.foto.some((f) => f !== null);
   const bisaHilang = adaFoto && !tersimpan;
@@ -55,22 +61,33 @@ export function App() {
   };
 
   const ubahSesi = (aksi: Aksi<HTMLCanvasElement>) => {
-    setCetakan('diam');
     kirim(aksi);
+    // Kamera sudah dimatikan bila sebelumnya pernah mencetak.
+    if (status.jenis === 'mati') void nyalakan();
+  };
+
+  const pilihFrame = (pilihan: Frame) => {
+    setCetakan('diam');
+    setFrame(pilihan);
+  };
+
+  const buangHasil = () => {
+    if (hasil) URL.revokeObjectURL(hasil.alamat);
+    setHasil(null);
+    setTersimpan(false);
   };
 
   const cetakFoto = async () => {
     if (!foto) return;
     setCetakan('mencetak');
     try {
-      const sekarang = new Date();
-      const blob = await cetak(foto, FRAME, sekarang);
-      const berkas = new File([blob], namaBerkas(sekarang), { type: blob.type });
+      const blob = await cetak(foto, frame, tanggal);
+      const berkas = new File([blob], namaBerkas(new Date()), { type: blob.type });
       setHasil({
         berkas,
         alamat: URL.createObjectURL(blob),
-        tanggal: TANGGAL_LAYAR.format(sekarang),
-        namaFrame: FRAME.nama,
+        tanggal: TANGGAL_LAYAR.format(tanggal),
+        namaFrame: frame.nama,
       });
       setTersimpan(false);
       setCetakan('diam');
@@ -81,9 +98,8 @@ export function App() {
   };
 
   const fotoLagi = () => {
-    if (hasil) URL.revokeObjectURL(hasil.alamat);
-    setHasil(null);
-    setTersimpan(false);
+    buangHasil();
+    setMemilih(false);
     kirim({ jenis: 'dari-awal' });
     void nyalakan();
   };
@@ -106,7 +122,28 @@ export function App() {
           onTersimpan={() => {
             setTersimpan(true);
           }}
+          onGantiFrame={buangHasil}
           onFotoLagi={fotoLagi}
+        />
+      );
+    }
+    if (foto && memilih) {
+      return (
+        <PilihFrame
+          semua={FRAME}
+          pilihan={frame}
+          foto={foto}
+          tanggal={tanggal}
+          gagal={cetakan === 'gagal'}
+          mencetak={cetakan === 'mencetak'}
+          onPilih={pilihFrame}
+          onPakai={() => {
+            void cetakFoto();
+          }}
+          onKembali={() => {
+            setCetakan('diam');
+            setMemilih(false);
+          }}
         />
       );
     }
@@ -114,17 +151,15 @@ export function App() {
       return (
         <PeriksaFoto
           foto={foto}
-          frame={FRAME}
-          gagal={cetakan === 'gagal'}
-          mencetak={cetakan === 'mencetak'}
           onUlangi={(pose) => {
             ubahSesi({ jenis: 'ulangi', pose });
           }}
           onUlangSemua={() => {
             ubahSesi({ jenis: 'dari-awal' });
           }}
-          onCetak={() => {
-            void cetakFoto();
+          onLanjut={() => {
+            setTanggal(new Date());
+            setMemilih(true);
           }}
         />
       );
@@ -142,7 +177,6 @@ export function App() {
     }
     return (
       <BidikKamera
-        frame={FRAME}
         status={status}
         sesi={sesi}
         kirim={kirim}

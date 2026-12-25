@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { empatFoto, masukKamera, sampaiHasil, terlihatUtuh } from './alat';
+import type { LetakFrame } from '../src/frame/frame';
+import { LETAK } from '../src/frame/letak';
+import { potongTengah, SKALA_GARIS } from '../src/frame/potong';
+import { empatFoto, jadi, kartuTengah, masukKamera, sampaiHasil, terlihatUtuh } from './alat';
 
 test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }, info) => {
   const potret = (nama: string) =>
@@ -35,19 +38,29 @@ test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }, info)
   await potret('3-kamera');
 
   await empatFoto(page);
-  await terlihatUtuh(page, 'Cetak fotonya', 'Foto ulang semua', 'Ulangi foto 1', 'Ulangi foto 4');
+  await terlihatUtuh(page, 'Pilih framenya', 'Foto ulang semua', 'Ulangi foto 1', 'Ulangi foto 4');
   await potret('4-periksa');
 
-  await page.getByRole('button', { name: 'Cetak fotonya' }).click();
+  await page.getByRole('button', { name: 'Pilih framenya' }).click();
+  await terlihatUtuh(page, 'Pakai frame ini', 'Kembali ke foto', 'Keren', 'Musik', 'Lucu');
+  await terlihatUtuh(page, 'Frame sebelumnya', 'Frame berikutnya');
+  await expect(kartuTengah(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Frame berikutnya' }).click();
+  await expect(page.getByRole('heading', { name: 'Boarding pass' })).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(600);
+  await potret('5-pilih');
+
+  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
   await expect(page.getByRole('heading', { name: 'Lagi dicetak' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ini kita' })).toBeVisible({ timeout: 10_000 });
+  await jadi(page);
   await expect(page.getByText('25 Desember 2026')).toBeVisible();
   const simpan = page.getByRole('button', { name: /^Simpan/ });
   await expect(simpan).toBeInViewport({ ratio: 1 });
-  await terlihatUtuh(page, 'Foto lagi');
+  await terlihatUtuh(page, 'Ganti frame', 'Foto lagi');
   await expect(page.getByRole('img', { name: /Boarding pass/ })).toBeInViewport({ ratio: 0.99 });
   await page.waitForTimeout(600);
-  await potret('5-hasil');
+  await potret('6-hasil');
 
   const [unduhan] = await Promise.all([page.waitForEvent('download'), simpan.click()]);
   expect(unduhan.suggestedFilename()).toBe('photobooth-2026-12-25-2130.jpg');
@@ -63,17 +76,25 @@ test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }, info)
   expect(masalah).toEqual([]);
 });
 
-test('foto di dalam garis batas sama dengan yang tercetak', async ({ page }) => {
+test('isi garis batas ikut tercetak utuh di semua frame', async ({ page }) => {
   await masukKamera(page);
-  // Garis batas di layar dan kotak cetak harus punya perbandingan yang sama.
   const garis = await page.locator('.garis').boundingBox();
   const bidik = await page.locator('.bidik').boundingBox();
   if (!garis || !bidik) throw new Error('Area kamera tidak tampil');
-  expect(garis.width / garis.height).toBeCloseTo(426 / 348, 1);
-  const terbesar = Math.min(bidik.width, (bidik.height * 426) / 348);
-  expect(garis.width / terbesar).toBeCloseTo(0.933, 1);
-  expect(Math.abs(garis.x - bidik.x - (bidik.width - garis.width) / 2)).toBeLessThan(1.5);
-  expect(Math.abs(garis.y - bidik.y - (bidik.height - garis.height) / 2)).toBeLessThan(1.5);
+  const kiri = garis.x - bidik.x;
+  const atas = garis.y - bidik.y;
+  let sisaSisi = Infinity;
+  let sisaTinggi = Infinity;
+  for (const { w, h } of Object.values<LetakFrame>(LETAK).flatMap((l) => l.foto)) {
+    const p = potongTengah({ w: bidik.width, h: bidik.height }, w / h, SKALA_GARIS);
+    sisaSisi = Math.min(sisaSisi, kiri - p.x);
+    sisaTinggi = Math.min(sisaTinggi, atas - p.y);
+  }
+  // Tidak keluar dari potongan mana pun, dan tidak lebih kecil daripada yang diperlukan.
+  expect(Math.abs(sisaSisi)).toBeLessThan(1);
+  expect(Math.abs(sisaTinggi)).toBeLessThan(1);
+  expect(Math.abs(bidik.width - garis.width - 2 * kiri)).toBeLessThan(1.5);
+  expect(Math.abs(bidik.height - garis.height - 2 * atas)).toBeLessThan(1.5);
 });
 
 test('tombol di layar kamera tidak berdempetan', async ({ page }) => {

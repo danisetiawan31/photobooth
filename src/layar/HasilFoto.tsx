@@ -7,13 +7,14 @@ interface Props {
   readonly hasil: Hasil;
   readonly tersimpan: boolean;
   readonly onTersimpan: () => void;
+  readonly onGantiFrame: () => void;
   readonly onFotoLagi: () => void;
 }
 
 const tenang = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const layarSentuh = () => matchMedia('(pointer: coarse)').matches;
 
-export function HasilFoto({ hasil, tersimpan, onTersimpan, onFotoLagi }: Props) {
+export function HasilFoto({ hasil, tersimpan, onTersimpan, onGantiFrame, onFotoLagi }: Props) {
   const [mencetak, setMencetak] = useState(() => !tenang());
   const [pesan, setPesan] = useState<string | null>(null);
   const [penuh, setPenuh] = useState(false);
@@ -79,18 +80,21 @@ export function HasilFoto({ hasil, tersimpan, onTersimpan, onFotoLagi }: Props) 
               Bagikan
             </button>
           )}
-          <button
-            type="button"
-            className="kedua"
-            disabled={mencetak}
-            onClick={() => {
-              if (tersimpan) onFotoLagi();
-              else setYakin(true);
-            }}
-          >
-            Foto lagi
+          <button type="button" className="kedua" disabled={mencetak} onClick={onGantiFrame}>
+            Ganti frame
           </button>
         </div>
+        <button
+          type="button"
+          className="tautan"
+          disabled={mencetak}
+          onClick={() => {
+            if (tersimpan) onFotoLagi();
+            else setYakin(true);
+          }}
+        >
+          Foto lagi
+        </button>
       </div>
       {penuh && (
         <div className="penuh" role="dialog" aria-modal="true" aria-label="Simpan gambar">

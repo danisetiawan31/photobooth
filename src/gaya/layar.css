@@ -135,15 +135,17 @@
   transform: scaleX(-1);
 }
 
-/* Rumusnya sama dengan potongTengah(), jadi isi garis sama dengan hasil cetak. */
+/*
+ * Bagian yang ikut tercetak di semua frame: potongan tersempit dan terpendek dari potongTengah()
+ * untuk bentuk kotak foto yang paling sempit dan paling lebar.
+ */
 .garis {
   position: absolute;
   inset: 0;
-  width: calc(min(100cqw, 100cqh * var(--rasio)) * var(--skala));
-  height: fit-content;
+  width: calc(min(100cqw, 100cqh * var(--sempit)) * var(--skala));
+  height: calc(min(100cqh, 100cqw / var(--lebar)) * var(--skala));
   margin: auto;
-  aspect-ratio: var(--rasio);
-  box-shadow: 0 0 0 100vmax rgb(18 3 7 / 0.5);
+  box-shadow: 0 0 0 100vmax rgb(18 3 7 / 0.42);
 }
 
 .garis i {
@@ -393,6 +395,174 @@
   text-align: center;
 }
 
+/* Pilih frame */
+.bulat {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-content: center;
+  padding: 0;
+  background: rgb(255 226 196 / 0.15);
+  border: 0;
+  border-radius: 50%;
+}
+
+.bulat:disabled {
+  opacity: 0.35;
+}
+
+.bulat svg {
+  width: 22px;
+  height: 22px;
+}
+
+.pilih {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: clamp(8px, 1.5dvh, 16px);
+}
+
+.pilih .kepala {
+  display: grid;
+  grid-template-columns: 46px 1fr 46px;
+  align-items: center;
+}
+
+.jenis {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.jenis button {
+  min-height: 44px;
+  padding: 0 18px;
+  background: rgb(255 226 196 / 0.14);
+  border: 0;
+  border-radius: 22px;
+  font-weight: 600;
+  font-size: 16px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.jenis button[aria-pressed='true'] {
+  background: var(--krem);
+  color: var(--merah);
+}
+
+.deret {
+  position: relative;
+  margin-inline: calc(var(--sisi) * -1);
+  overflow: hidden;
+  container-type: size;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Di layar lebar deretnya tidak sampai ke tepi layar, jadi ujungnya dibuat memudar. */
+@media (width >= 600px) {
+  .deret {
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  }
+}
+
+.kartu {
+  --tinggi: min(100cqh - 8px, 74cqw * 16 / 9);
+
+  position: absolute;
+  top: calc((100cqh - var(--tinggi)) / 2);
+  left: 50%;
+  height: var(--tinggi);
+  padding: 0;
+  overflow: hidden;
+  background: #2a070d;
+  border: 0;
+  border-radius: 9px;
+  aspect-ratio: 9 / 16;
+  translate: -50%;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.75, 0.25, 1),
+    opacity 0.35s ease,
+    visibility 0.35s;
+}
+
+.kartu canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.kartu canvas[data-keadaan='jadi'] {
+  opacity: 1;
+}
+
+.kartu::after {
+  position: absolute;
+  inset: 0;
+  background: #1a0308;
+  opacity: 0.5;
+  transition: opacity 0.4s ease;
+  content: '';
+}
+
+.kartu[data-jarak='0'] {
+  z-index: 3;
+  box-shadow: 0 0 0 3px var(--krem);
+}
+
+.kartu[data-jarak='0']::after {
+  opacity: 0;
+}
+
+.kartu[data-jarak='1'],
+.kartu[data-jarak='-1'] {
+  z-index: 2;
+  transform: translateX(94%) scale(0.86);
+}
+
+.kartu[data-jarak='-1'] {
+  transform: translateX(-94%) scale(0.86);
+}
+
+.kartu[data-jarak='2'],
+.kartu[data-jarak='-2'] {
+  transform: translateX(180%) scale(0.8);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.kartu[data-jarak='-2'] {
+  transform: translateX(-180%) scale(0.8);
+}
+
+.belum {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 15px;
+}
+
+.nama {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  text-align: center;
+}
+
+.nama h2 {
+  font: 400 clamp(26px, 4dvh, 32px) / 1.1 var(--judul);
+}
+
+.nama p {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
 /* Hasil */
 .hasil {
   display: grid;
@@ -510,6 +680,7 @@
 
   .kamera,
   .periksa,
+  .pilih,
   .hasil {
     max-width: min(1180px, 88vw);
     padding-inline: 0;
@@ -558,6 +729,27 @@
 
   .periksa .kepala {
     grid-column: 2;
+    align-self: end;
+  }
+
+  .pilih {
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(236px, 340px);
+  }
+
+  .pilih .deret {
+    grid-row: 1 / -1;
+    margin-inline: 0;
+  }
+
+  .pilih .kepala,
+  .pilih .jenis,
+  .pilih .nama,
+  .pilih .bawah {
+    grid-column: 2;
+  }
+
+  .pilih .kepala {
     align-self: end;
   }
 

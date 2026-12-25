@@ -1,12 +1,12 @@
 import { type Dispatch, useEffect, useRef, useState } from 'react';
-import { type Frame, rasioKotak } from '../frame/frame';
+import { RASIO_LEBAR, RASIO_SEMPIT } from '../frame/daftar';
 import { SKALA_GARIS } from '../frame/potong';
 import { ambilFoto } from '../kamera/kamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
 import type { StatusKamera } from '../kamera/useKamera';
 import { JUMLAH_FOTO, NOMOR_POSE, type NomorPose, POSE } from '../sesi/pose';
 import type { Aksi, Sesi } from '../sesi/sesi';
-import { GambarFoto } from './GambarFoto';
+import { GambarFoto, RASIO_KECIL } from './GambarFoto';
 import pose1 from './gambar/pose-1.webp';
 import pose2 from './gambar/pose-2.webp';
 import pose3 from './gambar/pose-3.webp';
@@ -17,7 +17,6 @@ const LAMA_LIHAT = 1300;
 const BATAS_TUNGGU = 4000;
 
 interface Props {
-  readonly frame: Frame;
   readonly status: StatusKamera;
   readonly sesi: Sesi<HTMLCanvasElement>;
   readonly kirim: Dispatch<Aksi<HTMLCanvasElement>>;
@@ -25,7 +24,7 @@ interface Props {
   readonly onMacet: () => void;
 }
 
-export function BidikKamera({ frame, status, sesi, kirim, onNyalakan, onMacet }: Props) {
+export function BidikKamera({ status, sesi, kirim, onNyalakan, onMacet }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const { fase, pose, terakhir } = sesi;
   const aliran = status.jenis === 'hidup' ? status.aliran : null;
@@ -33,7 +32,6 @@ export function BidikKamera({ frame, status, sesi, kirim, onNyalakan, onMacet }:
   const [tampil, setTampil] = useState<MediaStream | null>(null);
   const siap = aliran !== null && tampil === aliran;
   const fotoIni = sesi.foto[pose];
-  const rasio = rasioKotak(frame);
 
   useEffect(() => {
     const v = video.current;
@@ -122,7 +120,14 @@ export function BidikKamera({ frame, status, sesi, kirim, onNyalakan, onMacet }:
             <div className="kilat" />
           </>
         ) : (
-          <div className="garis" style={{ '--rasio': rasio, '--skala': SKALA_GARIS }}>
+          <div
+            className="garis"
+            style={{
+              '--sempit': RASIO_SEMPIT,
+              '--lebar': RASIO_LEBAR,
+              '--skala': SKALA_GARIS,
+            }}
+          >
             <i />
             <i />
             <i />
@@ -166,7 +171,7 @@ export function BidikKamera({ frame, status, sesi, kirim, onNyalakan, onMacet }:
               }}
             >
               {foto ? (
-                <GambarFoto foto={foto} rasio={rasio} skala={SKALA_GARIS} keterangan="" />
+                <GambarFoto foto={foto} rasio={RASIO_KECIL} skala={SKALA_GARIS} keterangan="" />
               ) : (
                 <>
                   {contoh && <img src={contoh} alt="" />}

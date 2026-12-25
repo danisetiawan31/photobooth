@@ -1,23 +1,18 @@
 import { useState } from 'react';
 import type { EmpatKanvas } from '../cetak/cetak';
-import { type Frame, rasioKotak } from '../frame/frame';
 import { SKALA_GARIS } from '../frame/potong';
 import { NOMOR_POSE, type NomorPose } from '../sesi/pose';
-import { GambarFoto } from './GambarFoto';
+import { GambarFoto, RASIO_KECIL } from './GambarFoto';
 import { Yakin } from './Yakin';
 
 interface Props {
   readonly foto: EmpatKanvas;
-  readonly frame: Frame;
-  readonly gagal: boolean;
-  readonly mencetak: boolean;
   readonly onUlangi: (pose: NomorPose) => void;
   readonly onUlangSemua: () => void;
-  readonly onCetak: () => void;
+  readonly onLanjut: () => void;
 }
 
-export function PeriksaFoto(props: Props) {
-  const { foto, frame, gagal, mencetak, onUlangi, onUlangSemua, onCetak } = props;
+export function PeriksaFoto({ foto, onUlangi, onUlangSemua, onLanjut }: Props) {
   const [yakin, setYakin] = useState(false);
 
   return (
@@ -33,34 +28,22 @@ export function PeriksaFoto(props: Props) {
             key={n}
             type="button"
             aria-label={`Ulangi foto ${n + 1}`}
-            disabled={mencetak}
             onClick={() => {
               onUlangi(n);
             }}
           >
-            <GambarFoto
-              foto={foto[n]}
-              rasio={rasioKotak(frame)}
-              skala={SKALA_GARIS}
-              keterangan=""
-            />
+            <GambarFoto foto={foto[n]} rasio={RASIO_KECIL} skala={SKALA_GARIS} keterangan="" />
           </button>
         ))}
         <p>Dani &amp; Nasywa</p>
       </div>
       <div className="bawah">
-        {gagal && (
-          <p className="kecil" role="alert">
-            Framenya belum termuat. Fotonya aman, periksa internet lalu coba lagi.
-          </p>
-        )}
-        <button type="button" className="utama" disabled={mencetak} onClick={onCetak}>
-          {mencetak ? 'Menyiapkan' : gagal ? 'Coba lagi' : 'Cetak fotonya'}
+        <button type="button" className="utama" onClick={onLanjut}>
+          Pilih framenya
         </button>
         <button
           type="button"
           className="tautan"
-          disabled={mencetak}
           onClick={() => {
             setYakin(true);
           }}

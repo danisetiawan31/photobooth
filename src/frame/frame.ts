@@ -1,25 +1,53 @@
-import type { Kotak } from './potong';
+import type { NomorPose } from '../sesi/pose';
+import type { Ukuran } from './potong';
+
+/** Urutan a, b, c, d, e, f seperti di Canvas: skala, miring, dan geser. */
+export type Matriks = readonly [number, number, number, number, number, number];
+
+export interface LetakFoto extends Ukuran {
+  readonly pose: NomorPose;
+  readonly m: Matriks;
+}
+
+export interface LetakTeks {
+  readonly rata: 'kiri' | 'tengah' | 'kanan';
+  /** Lebar tempat tulisan. Tulisan yang lebih panjang dikecilkan. */
+  readonly lebar: number;
+  /** Garis dasar huruf, bukan titik tengahnya. */
+  readonly dasar: number;
+  readonly jarak: number;
+  readonly huruf: string;
+  readonly warna: string;
+  readonly m: Matriks;
+}
+
+export interface LetakFrame {
+  readonly foto: readonly LetakFoto[];
+  readonly teks: Readonly<Record<string, readonly LetakTeks[]>>;
+}
 
 export interface TeksFrame {
   readonly isi: string;
-  readonly x: number;
-  /** Garis dasar huruf, bukan titik tengahnya. */
-  readonly y: number;
-  readonly huruf: string;
-  readonly warna: string;
+  readonly letak: LetakTeks;
 }
 
+export type JenisFrame = 'keren' | 'musik' | 'lucu';
+
 export interface Frame {
+  readonly id: string;
   readonly nama: string;
-  /** Gambar 1080x1920 dengan empat lubang tembus pandang. */
+  readonly rasa: string;
+  readonly jenis: JenisFrame;
+  /** Gambar 1080x1920 dengan lubang tembus pandang di tempat foto. */
   readonly gambar: string;
-  readonly kotak: readonly [Kotak, Kotak, Kotak, Kotak];
+  /** Gambar yang sama berukuran 360x640 untuk layar pilih frame. */
+  readonly kecil: string;
+  readonly foto: readonly LetakFoto[];
   readonly teks: (tanggal: Date) => readonly TeksFrame[];
+  /** Tanggal berupa angka digital seperti di layar kamera lama. */
+  readonly digital?: { readonly isi: (tanggal: Date) => string; readonly m: Matriks };
+  readonly hitamPutih?: boolean;
 }
 
 export const LEBAR_CETAK = 1080;
 export const TINGGI_CETAK = 1920;
-
-export function rasioKotak(frame: Frame): number {
-  return frame.kotak[0].w / frame.kotak[0].h;
-}

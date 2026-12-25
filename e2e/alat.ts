@@ -40,10 +40,23 @@ export async function empatFoto(page: Page): Promise<void> {
 
 export async function sampaiHasil(page: Page): Promise<void> {
   await masukKamera(page);
-  await empatFoto(page);
-  await page.getByRole('button', { name: 'Cetak fotonya' }).click();
+  await sampaiPilih(page);
+  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await jadi(page);
+}
+
+export async function jadi(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Ini kita' })).toBeVisible({ timeout: 10_000 });
 }
+
+export async function sampaiPilih(page: Page): Promise<void> {
+  await empatFoto(page);
+  await page.getByRole('button', { name: 'Pilih framenya' }).click();
+  await expect(page.getByRole('heading', { name: 'Pilih framenya' })).toBeVisible();
+}
+
+/** Kartu frame yang sedang berada di tengah. */
+export const kartuTengah = (page: Page) => page.locator('.kartu[aria-current="true"]');
 
 /** Tombol dan judul harus terlihat utuh tanpa menggulir. */
 export async function terlihatUtuh(page: Page, ...nama: string[]): Promise<void> {

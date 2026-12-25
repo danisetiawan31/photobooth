@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { empatFoto, jepret, kameraHidup, masukKamera, sampaiHasil, terlihatUtuh } from './alat';
+import {
+  jadi,
+  jepret,
+  kameraHidup,
+  kartuTengah,
+  masukKamera,
+  sampaiHasil,
+  sampaiPilih,
+  terlihatUtuh,
+} from './alat';
 
 /** Membuat percobaan kamera pertama gagal dengan kesalahan tertentu. */
 async function kameraGagalSekali(page: Page, nama: string) {
@@ -102,16 +111,19 @@ test('browser tanpa kamera diarahkan ke Safari atau Chrome', async ({ page }) =>
 test('frame gagal dimuat, foto tetap ada dan bisa dicoba lagi', async ({ page }) => {
   let putus = true;
   await page.route('**/*.webp', (jalur) =>
-    putus && jalur.request().url().includes('boarding') ? jalur.abort() : jalur.continue(),
+    putus && /(teater|kebun)/.test(jalur.request().url()) ? jalur.abort() : jalur.continue(),
   );
   await masukKamera(page);
-  await empatFoto(page);
-  await page.getByRole('button', { name: 'Cetak fotonya' }).click();
+  await sampaiPilih(page);
+  // Frame lain tetap bisa dilihat walaupun ada yang gagal.
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(8);
+  await expect(kartuTengah(page)).toContainText('Belum termuat');
+  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
   await expect(page.getByRole('alert')).toContainText('Fotonya aman');
-  await terlihatUtuh(page, 'Coba lagi', 'Foto ulang semua');
+  await terlihatUtuh(page, 'Coba lagi', 'Kembali ke foto');
   putus = false;
   await page.getByRole('button', { name: 'Coba lagi' }).click();
-  await expect(page.getByRole('heading', { name: 'Ini kita' })).toBeVisible({ timeout: 10_000 });
+  await jadi(page);
 });
 
 /** Menu berbagi tiruan. Hasilnya dicatat di atribut halaman supaya bisa diperiksa. */
@@ -133,7 +145,7 @@ async function menuBerbagi(page: Page, jawaban: 'terkirim' | 'AbortError' | 'Not
 test('bagikan hanya mengirim satu gambar', async ({ page }) => {
   await menuBerbagi(page, 'terkirim');
   await sampaiHasil(page);
-  await terlihatUtuh(page, 'Bagikan', 'Foto lagi');
+  await terlihatUtuh(page, 'Bagikan', 'Ganti frame', 'Foto lagi');
   await page.getByRole('button', { name: 'Bagikan' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/jpeg 1 files');
 });
