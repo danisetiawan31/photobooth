@@ -6,6 +6,7 @@ import {
   TINGGI_CETAK,
 } from '../frame/frame';
 import { potongTengah, SKALA_GARIS } from '../frame/potong';
+import { jadiJpeg } from '../simpanan/kanvas';
 import type { TeksFrame } from '../frame/frame';
 import { type Bahan, bagianFoto } from './bahan';
 import { garisDigital } from './digital';
@@ -178,14 +179,5 @@ export async function cetak(bahan: Bahan, frame: Frame, tanggal: Date): Promise<
   kanvas.width = LEBAR_CETAK;
   kanvas.height = TINGGI_CETAK;
   await gambarFrame(kanvas, bahan, frame, tanggal, 'penuh');
-  return new Promise((selesai, gagal) => {
-    kanvas.toBlob(
-      (blob) => {
-        if (blob) selesai(blob);
-        else gagal(new Error('Gambar gagal dibuat'));
-      },
-      'image/jpeg',
-      0.92,
-    );
-  });
+  return jadiJpeg(kanvas, 0.92);
 }

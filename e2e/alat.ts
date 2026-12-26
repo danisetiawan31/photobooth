@@ -3,6 +3,20 @@ import { expect, type Page } from '@playwright/test';
 /** Hari yang dipakai di desain, supaya hasilnya bisa dicocokkan. */
 export const NATAL = new Date(2026, 11, 25, 21, 30);
 
+/**
+ * Waktu halaman dikendalikan test. Jam tiruan ikut mengosongkan catatan navigasi browser,
+ * padahal web memakainya untuk membedakan memuat ulang dan membuka baru, jadi dikembalikan.
+ */
+export async function jamTiruan(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    Reflect.set(window, 'entriAsli', performance.getEntriesByType.bind(performance));
+  });
+  await page.clock.install({ time: NATAL });
+  await page.context().addInitScript(() => {
+    Reflect.set(performance, 'getEntriesByType', Reflect.get(window, 'entriAsli'));
+  });
+}
+
 /** Membuka tirai lalu memilih foto bareng atau jauhan. */
 export async function pilihCara(page: Page, cara: 'Lagi bareng' | 'Lagi jauhan'): Promise<void> {
   await page.getByRole('button', { name: 'Buka tirainya' }).click();
@@ -12,7 +26,7 @@ export async function pilihCara(page: Page, cara: 'Lagi bareng' | 'Lagi jauhan')
 
 /** Membuka tirai dan menyalakan kamera. Waktu halaman dikendalikan oleh test. */
 export async function masukKamera(page: Page): Promise<void> {
-  await page.clock.install({ time: NATAL });
+  await jamTiruan(page);
   await page.goto('/');
   await pilihCara(page, 'Lagi bareng');
   await page.getByRole('button', { name: 'Nyalakan kamera' }).click();

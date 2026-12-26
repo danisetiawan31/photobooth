@@ -1,49 +1,36 @@
 import { useState } from 'react';
-import { namaBerkas } from '../bagikan/bagikan';
-import type { UndanganDani } from '../jauhan/ingatan';
-import { ambilHasil, pesanGalat } from '../jauhan/kiriman';
-import { useKabar } from '../jauhan/useKabar';
-import { buatHasil, type Hasil } from './hasil';
+import { useHasil } from '../jauhan/useHasil';
+import type { Kabar } from '../jauhan/useKabar';
+import type { Simpanan } from '../simpanan/simpanan';
 import { HasilFoto } from './HasilFoto';
 import { LayarKursi } from './LayarKursi';
 import { Yakin } from './Yakin';
 
 interface Props {
-  readonly undangan: UndanganDani;
+  readonly id: string;
+  readonly kabar: Kabar;
+  readonly simpanan: Simpanan;
   readonly galatHapus: string | null;
   readonly onKirimUlang: () => void;
   readonly onHapus: () => void;
 }
 
 /** Halaman Dani setelah undangannya dikirim. */
-export function Menunggu({ undangan, galatHapus, onKirimUlang, onHapus }: Props) {
-  const { ada, putus } = useKabar(undangan.id);
-  const [hasil, setHasil] = useState<Hasil | null>(null);
-  const [tersimpan, setTersimpan] = useState(false);
-  const [memuat, setMemuat] = useState(false);
-  const [galat, setGalat] = useState<string | null>(null);
+export function Menunggu({ id, kabar, simpanan, galatHapus, onKirimUlang, onHapus }: Props) {
+  const { ada, putus } = kabar;
+  const { hasil, langsung, memuat, galat, buka, tersimpan, tandaiTersimpan } = useHasil(
+    id,
+    simpanan,
+  );
   const [yakin, setYakin] = useState(false);
-
-  const buka = async () => {
-    setMemuat(true);
-    setGalat(null);
-    try {
-      const gambar = await ambilHasil(undangan.id);
-      setHasil(buatHasil(gambar, namaBerkas(new Date()), new Date(), null));
-    } catch (sebab) {
-      setGalat(pesanGalat(sebab));
-    }
-    setMemuat(false);
-  };
 
   if (hasil) {
     return (
       <HasilFoto
         hasil={hasil}
         tersimpan={tersimpan}
-        onTersimpan={() => {
-          setTersimpan(true);
-        }}
+        langsung={langsung}
+        onTersimpan={tandaiTersimpan}
         akhir={{
           tombol: 'Hapus sekarang',
           judul: 'Hapus foto ini?',
@@ -71,14 +58,7 @@ export function Menunggu({ undangan, galatHapus, onKirimUlang, onHapus }: Props)
         {galat ?? galatHapus}
       </p>
       {ada ? (
-        <button
-          type="button"
-          className="utama"
-          disabled={memuat}
-          onClick={() => {
-            void buka();
-          }}
-        >
+        <button type="button" className="utama" disabled={memuat} onClick={buka}>
           {memuat ? 'Membuka' : 'Lihat hasilnya'}
         </button>
       ) : (

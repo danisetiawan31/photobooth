@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bagikanTeks, salin } from '../bagikan/bagikan';
 import type { EmpatKanvas } from '../cetak/bahan';
 import { NOMOR_POSE } from '../sesi/pose';
 import kursiDani from './gambar/kursi-dani.webp';
+import { IkonCentang, IkonSalin } from './Ikon';
 import { FotoJadi } from './Pasangan';
 
 const PESAN = [
@@ -14,18 +15,21 @@ const PESAN = [
 export type Pengiriman =
   | { readonly jenis: 'mengirim'; readonly nomor: number }
   | { readonly jenis: 'gagal'; readonly pesan: string }
-  | { readonly jenis: 'terkirim'; readonly alamat: string };
+  | {
+      readonly jenis: 'terkirim';
+      readonly alamat: string;
+      readonly onSelesai: () => void;
+    };
 
 interface Props {
   /** Null bila halaman ini dibuka lagi setelah fotonya terkirim. */
   readonly foto: EmpatKanvas | null;
   readonly pengiriman: Pengiriman;
-  readonly onUlang: () => void;
-  readonly onPeriksaLagi: () => void;
-  readonly onSelesai: () => void;
+  readonly onUlang?: () => void;
+  readonly onPeriksaLagi?: () => void;
 }
 
-export function Undang({ foto, pengiriman, onUlang, onPeriksaLagi, onSelesai }: Props) {
+export function Undang({ foto, pengiriman, onUlang, onPeriksaLagi }: Props) {
   return (
     <main className="undang">
       <header className="kepala">
@@ -60,7 +64,7 @@ export function Undang({ foto, pengiriman, onUlang, onPeriksaLagi, onSelesai }: 
         </div>
       </div>
       {pengiriman.jenis === 'terkirim' ? (
-        <KirimTautan alamat={pengiriman.alamat} onSelesai={onSelesai} />
+        <KirimTautan alamat={pengiriman.alamat} onSelesai={pengiriman.onSelesai} />
       ) : (
         <>
           <p className="kecil" role="status">
@@ -94,22 +98,39 @@ interface PropsTautan {
   readonly onSelesai: () => void;
 }
 
+const LAMA_CENTANG = 2500;
+
 function KirimTautan({ alamat, onSelesai }: PropsTautan) {
   const [nomor, setNomor] = useState(0);
   const [kabar, setKabar] = useState<string | null>(null);
+  const [tersalin, setTersalin] = useState(false);
   const pesan = PESAN[nomor % PESAN.length] ?? PESAN[0];
   const lengkap = `${pesan}\n${alamat}`;
 
-  const salinTeks = async (teks: string, berhasil: string) => {
-    const bisa = await salin(teks);
-    setKabar(bisa ? berhasil : 'Belum bisa disalin. Tekan lama tautannya, lalu salin.');
+  useEffect(() => {
+    if (!tersalin) return;
+    const jeda = setTimeout(() => {
+      setTersalin(false);
+    }, LAMA_CENTANG);
+    return () => {
+      clearTimeout(jeda);
+    };
+  }, [tersalin]);
+
+  const salinPesan = async () => {
+    const bisa = await salin(lengkap);
+    setTersalin(bisa);
+    setKabar(
+      bisa
+        ? 'Pesannya sudah disalin. Tempel di chat Nasywa.'
+        : 'Belum bisa disalin. Tekan lama tautannya, lalu salin.',
+    );
   };
 
   const kirim = async () => {
     const hasil = 'share' in navigator ? await bagikanTeks(lengkap) : 'gagal';
     if (hasil === 'terkirim') onSelesai();
-    if (hasil === 'gagal')
-      await salinTeks(lengkap, 'Pesannya sudah disalin. Tempel di chat Nasywa.');
+    if (hasil === 'gagal') await salinPesan();
   };
 
   return (
@@ -120,6 +141,16 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
           <a href={alamat} target="_blank" rel="noreferrer">
             {`${location.host}/undangan`}
           </a>
+          <button
+            type="button"
+            className="salin"
+            aria-label="Salin undangan"
+            onClick={() => {
+              void salinPesan();
+            }}
+          >
+            {tersalin ? <IkonCentang /> : <IkonSalin />}
+          </button>
         </div>
         <p className="kecil" role="status">
           {kabar ?? 'Berlaku 7 hari, setelah itu fotonya dihapus.'}
@@ -140,16 +171,9 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
             type="button"
             className="kedua"
             onClick={() => {
-              void salinTeks(alamat, 'Tautannya sudah disalin.');
-            }}
-          >
-            Salin tautan
-          </button>
-          <button
-            type="button"
-            className="kedua"
-            onClick={() => {
               setNomor(nomor + 1);
+              setTersalin(false);
+              setKabar(null);
             }}
           >
             Ganti pesan

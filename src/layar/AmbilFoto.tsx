@@ -18,7 +18,7 @@ interface Props {
 export function AmbilFoto({ mode, sesiFoto, onLanjut, onGantiCara }: Props) {
   const { kamera, sesi, kirim, foto, mulai, mulaiKamera, ubah } = sesiFoto;
   const adaFoto = sesi.foto.some((f) => f !== null);
-  usePeringatan(adaFoto);
+  usePeringatan(adaFoto, sesiFoto.aman);
 
   if (foto) {
     return (

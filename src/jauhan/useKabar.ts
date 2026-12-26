@@ -6,9 +6,14 @@ const JARANG = 60_000;
 /** Setelah selama ini ditunggu, server cukup ditanya semenit sekali supaya jatahnya awet. */
 const LAMA_SERING = 10 * 60_000;
 
+export interface Kabar {
+  readonly ada: boolean;
+  readonly putus: boolean;
+}
+
 /** Menanyakan hasil dari Nasywa selama halamannya terlihat. */
-export function useKabar(id: string): { readonly ada: boolean; readonly putus: boolean } {
-  const [ada, setAda] = useState(false);
+export function useKabar(id: string, awal: boolean): Kabar {
+  const [ada, setAda] = useState(awal);
   const [putus, setPutus] = useState(false);
 
   useEffect(() => {

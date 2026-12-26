@@ -1,4 +1,5 @@
 import { type EmpatKanvas } from '../cetak/bahan';
+import { jadiJpeg, jadiKanvas } from '../simpanan/kanvas';
 import {
   ALAMAT_API,
   type Berkas,
@@ -84,26 +85,18 @@ export async function periksaKode(kode: string): Promise<void> {
 /** Sisi terpanjang foto yang dikirim. Lebih besar daripada kotak foto di frame mana pun. */
 const SISI_KIRIM = 1200;
 
-function jadiJpeg(foto: HTMLCanvasElement): Promise<Blob> {
+async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   const skala = Math.min(1, SISI_KIRIM / Math.max(foto.width, foto.height));
   const kanvas = document.createElement('canvas');
   kanvas.width = Math.round(foto.width * skala);
   kanvas.height = Math.round(foto.height * skala);
   const c = kanvas.getContext('2d');
-  if (c) {
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(foto, 0, 0, kanvas.width, kanvas.height);
-  }
-  return new Promise((selesai, gagal) => {
-    kanvas.toBlob(
-      (blob) => {
-        if (c && blob && blob.size <= BATAS_UKURAN) selesai(blob);
-        else gagal(new Error('Foto gagal disiapkan'));
-      },
-      'image/jpeg',
-      0.88,
-    );
-  });
+  if (!c) throw new Error('Foto gagal disiapkan');
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(foto, 0, 0, kanvas.width, kanvas.height);
+  const gambar = await jadiJpeg(kanvas, 0.88);
+  if (gambar.size > BATAS_UKURAN) throw new Error('Foto gagal disiapkan');
+  return gambar;
 }
 
 export async function kirimFotoDani(
@@ -116,18 +109,8 @@ export async function kirimFotoDani(
     onMaju(i + 1);
     const asal = foto[i];
     if (!asal) throw new RangeError('Foto tidak lengkap');
-    await minta(`?berkas=${berkas}`, { method: 'PUT', id, kode, isi: await jadiJpeg(asal) });
+    await minta(`?berkas=${berkas}`, { method: 'PUT', id, kode, isi: await siapKirim(asal) });
   }
-}
-
-async function jadiKanvas(blob: Blob): Promise<HTMLCanvasElement> {
-  const gambar = await createImageBitmap(blob);
-  const kanvas = document.createElement('canvas');
-  kanvas.width = gambar.width;
-  kanvas.height = gambar.height;
-  kanvas.getContext('2d')?.drawImage(gambar, 0, 0);
-  gambar.close();
-  return kanvas;
 }
 
 export async function ambilFotoDani(id: string): Promise<EmpatKanvas> {

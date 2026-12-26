@@ -10,6 +10,10 @@ const AWALAN_TUNGGU = '#tunggu=';
 export const pagarTunggu = (undangan: UndanganDani): string =>
   AWALAN_TUNGGU + tulisUndangan(undangan);
 
+/** Tautan dari Nasywa untuk Dani, langsung ke halaman yang menunjukkan hasilnya. */
+export const alamatHasil = (asal: string, id: string, sekarang: Date): string =>
+  `${asal}/${pagarTunggu({ id, dikirim: sekarang })}`;
+
 export function undanganDariPagar(pagar: string, sekarang: Date): UndanganDani | null {
   return pagar.startsWith(AWALAN_TUNGGU)
     ? bacaUndangan(pagar.slice(AWALAN_TUNGGU.length), sekarang)

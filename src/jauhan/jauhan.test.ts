@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buatId } from '../../shared/undangan';
-import { alamatUndangan, dalamAplikasi, idDariPagar } from './alamat';
+import {
+  alamatHasil,
+  alamatUndangan,
+  dalamAplikasi,
+  idDariPagar,
+  undanganDariPagar,
+} from './alamat';
 import { bacaUndangan, tulisUndangan } from './ingatan';
 
 const ID = 'AbCdEfGhIjKlMnOpQrSt_-';
@@ -9,6 +15,13 @@ describe('alamat undangan', () => {
   it('bisa dibaca kembali dari tautannya', () => {
     const id = buatId();
     expect(idDariPagar(new URL(alamatUndangan('https://contoh.test', id)).hash)).toBe(id);
+  });
+
+  it('kabar dari Nasywa membuka undangan yang sama', () => {
+    const kini = new Date('2026-12-25T21:30:00+07:00');
+    const alamat = new URL(alamatHasil('https://contoh.test', ID, kini));
+    expect(alamat.pathname).toBe('/');
+    expect(undanganDariPagar(alamat.hash, kini)?.id).toBe(ID);
   });
 
   it('menolak tautan yang terpotong atau diubah', () => {

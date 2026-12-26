@@ -1,23 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { namaBerkas } from '../bagikan/bagikan';
-import type { Bahan, EmpatKanvas } from '../cetak/bahan';
-import { FRAME } from '../frame/daftar';
-import type { Frame } from '../frame/frame';
-import { useFrameKecil } from '../frame/useFrameKecil';
-import { dalamAplikasi } from '../jauhan/alamat';
-import {
-  adaHasil,
-  ambilFotoDani,
-  ambilHasil,
-  GagalKirim,
-  kirimHasil,
-  pesanGalat,
-} from '../jauhan/kiriman';
-import type { Mode } from '../sesi/naskah';
-import { useSesiFoto } from '../sesi/useSesiFoto';
-import { AmbilFoto } from './AmbilFoto';
-import { CetakFoto } from './CetakFoto';
-import { buatHasil, type Hasil } from './hasil';
+import type { EmpatKanvas } from '../cetak/bahan';
+import { alamatHasil, dalamAplikasi } from '../jauhan/alamat';
+import { adaHasil, ambilFotoDani, GagalKirim, kirimHasil, pesanGalat } from '../jauhan/kiriman';
+import { useHasil } from '../jauhan/useHasil';
+import { Lanjutkan } from '../simpanan/Lanjutkan';
+import type { Simpanan } from '../simpanan/simpanan';
+import { FotoLaluCetak } from './FotoLaluCetak';
 import { HasilFoto } from './HasilFoto';
 import { LayarKursi } from './LayarKursi';
 
@@ -40,9 +28,27 @@ export function UndanganTidakAda() {
 }
 
 export function NasywaJauhan({ id }: { readonly id: string }) {
+  return (
+    <Lanjutkan tempat={`nasywa-${id}`}>
+      {(simpanan) => <Tamu id={id} simpanan={simpanan} />}
+    </Lanjutkan>
+  );
+}
+
+interface PropsTamu {
+  readonly id: string;
+  readonly simpanan: Simpanan;
+}
+
+function Tamu({ id, simpanan }: PropsTamu) {
+  const { awal, catat, kosongkan } = simpanan;
   const [muatan, setMuatan] = useState<Muatan>({ jenis: 'memuat' });
   const [percobaan, setPercobaan] = useState(0);
-  const [duduk, setDuduk] = useState(false);
+  const [duduk, setDuduk] = useState(awal.catatan.duduk);
+  const mulaiDuduk = () => {
+    catat({ duduk: true });
+    setDuduk(true);
+  };
 
   useEffect(() => {
     let batal = false;
@@ -78,15 +84,28 @@ export function NasywaJauhan({ id }: { readonly id: string }) {
       </LayarKursi>
     );
   }
-  if (muatan.jenis === 'siap' && duduk) return <Berfoto id={id} dani={muatan.dani} />;
+  if (muatan.jenis === 'siap' && duduk) {
+    return <Berfoto id={id} dani={muatan.dani} simpanan={simpanan} />;
+  }
   if (muatan.jenis === 'siap' && muatan.sudahSelesai) {
     return (
       <SudahSelesai
         id={id}
+        simpanan={simpanan}
         onFotoLagi={() => {
-          setDuduk(true);
+          kosongkan();
+          mulaiDuduk();
         }}
       />
+    );
+  }
+  if (duduk || awal.catatan.langkah === 'lihat') {
+    return (
+      <LayarKursi judul="Sebentar, ya" isi="Melanjutkan yang tadi." terisi={false}>
+        <button type="button" className="utama" disabled>
+          Menyiapkan
+        </button>
+      </LayarKursi>
     );
   }
   return (
@@ -104,9 +123,7 @@ export function NasywaJauhan({ id }: { readonly id: string }) {
         type="button"
         className="utama"
         disabled={muatan.jenis === 'memuat'}
-        onClick={() => {
-          setDuduk(true);
-        }}
+        onClick={mulaiDuduk}
       >
         {muatan.jenis === 'memuat' ? 'Menyiapkan kursimu' : 'Duduk di sini'}
       </button>
@@ -114,41 +131,23 @@ export function NasywaJauhan({ id }: { readonly id: string }) {
   );
 }
 
-function Berfoto({ id, dani }: { readonly id: string; readonly dani: EmpatKanvas }) {
-  const sesiFoto = useSesiFoto('nasywa');
-  const mode = useMemo((): Mode => ({ jenis: 'nasywa', dani }), [dani]);
-  const [bahan, setBahan] = useState<Bahan | null>(null);
-  const [frame, setFrame] = useState<Frame>(FRAME[0]);
-  const [tanggal, setTanggal] = useState(() => new Date());
-  useFrameKecil(sesiFoto.mulai);
+interface PropsBerfoto {
+  readonly id: string;
+  readonly dani: EmpatKanvas;
+  readonly simpanan: Simpanan;
+}
 
-  if (!bahan) {
-    return (
-      <AmbilFoto
-        mode={mode}
-        sesiFoto={sesiFoto}
-        onLanjut={(nasywa) => {
-          setTanggal(new Date());
-          setBahan({ jenis: 'jauhan', dani, nasywa });
-        }}
-      />
-    );
-  }
+function Berfoto({ id, dani, simpanan }: PropsBerfoto) {
+  const mode = useMemo(() => ({ jenis: 'nasywa', dani }) as const, [dani]);
   return (
-    <CetakFoto
-      bahan={bahan}
-      frame={frame}
-      tanggal={tanggal}
-      onFrame={setFrame}
-      onJadi={sesiFoto.kamera.matikan}
-      onKembali={() => {
-        setBahan(null);
+    <FotoLaluCetak
+      mode={mode}
+      simpanan={simpanan}
+      keDani={{
+        kirim: (gambar) => kirimHasil(id, gambar),
+        kabar: () =>
+          `Kursinya sudah aku isi. Coba lihat, ya.\n${alamatHasil(location.origin, id, new Date())}`,
       }}
-      onFotoLagi={() => {
-        setBahan(null);
-        sesiFoto.ubah({ jenis: 'dari-awal' });
-      }}
-      kirimKeDani={(gambar) => kirimHasil(id, gambar)}
     />
   );
 }
@@ -156,35 +155,21 @@ function Berfoto({ id, dani }: { readonly id: string; readonly dani: EmpatKanvas
 /** Tautan dibuka lagi setelah hasilnya terkirim. */
 function SudahSelesai({
   id,
+  simpanan,
   onFotoLagi,
-}: {
-  readonly id: string;
-  readonly onFotoLagi: () => void;
-}) {
-  const [hasil, setHasil] = useState<Hasil | null>(null);
-  const [tersimpan, setTersimpan] = useState(false);
-  const [memuat, setMemuat] = useState(false);
-  const [galat, setGalat] = useState<string | null>(null);
-
-  const buka = async () => {
-    setMemuat(true);
-    setGalat(null);
-    try {
-      setHasil(buatHasil(await ambilHasil(id), namaBerkas(new Date()), new Date(), null));
-    } catch (sebab) {
-      setGalat(pesanGalat(sebab));
-    }
-    setMemuat(false);
-  };
+}: PropsTamu & { readonly onFotoLagi: () => void }) {
+  const { hasil, langsung, memuat, galat, buka, tersimpan, tandaiTersimpan } = useHasil(
+    id,
+    simpanan,
+  );
 
   if (hasil) {
     return (
       <HasilFoto
         hasil={hasil}
         tersimpan={tersimpan}
-        onTersimpan={() => {
-          setTersimpan(true);
-        }}
+        langsung={langsung}
+        onTersimpan={tandaiTersimpan}
         akhir={{
           tombol: 'Foto lagi',
           judul: 'Mau foto lagi?',
@@ -201,14 +186,7 @@ function SudahSelesai({
       <p className="kecil" role="status">
         {galat}
       </p>
-      <button
-        type="button"
-        className="utama"
-        disabled={memuat}
-        onClick={() => {
-          void buka();
-        }}
-      >
+      <button type="button" className="utama" disabled={memuat} onClick={buka}>
         {memuat ? 'Membuka' : 'Lihat hasilnya'}
       </button>
       <button type="button" className="tautan" onClick={onFotoLagi}>

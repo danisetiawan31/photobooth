@@ -7,6 +7,7 @@ import { FotoBareng } from './layar/FotoBareng';
 import { NasywaJauhan, UndanganTidakAda } from './layar/NasywaJauhan';
 import { Panggung } from './layar/Panggung';
 import { Pembuka } from './layar/Pembuka';
+import { ingatLayar, type Layar, layarDiingat } from './simpanan/simpanan';
 
 const gantiPagar = (pagar: string) => {
   history.replaceState(null, '', location.pathname + pagar);
@@ -17,33 +18,36 @@ export function App() {
   // Alamat halaman menunggu langsung membuka undangannya.
   const [dariAlamat] = useState(() => undanganDariPagar(location.hash, new Date()));
   const [undangan, setUndangan] = useState(() => dariAlamat ?? undanganDiingat());
-  const [terbuka, setTerbuka] = useState(dariAlamat !== null);
-  const [cara, setCara] = useState<Cara | null>(dariAlamat ? 'jauhan' : null);
+  // Null berarti tirainya masih tertutup.
+  const [layarKini, setLayarKini] = useState(() => (dariAlamat ? 'jauhan' : layarDiingat()));
   const [terakhir, setTerakhir] = useState<Cara | null>(null);
 
+  const pindah = (tujuan: Layar | null) => {
+    ingatLayar(tujuan);
+    setLayarKini(tujuan);
+  };
   const gantiCara = () => {
-    setTerakhir(cara);
-    setCara(null);
+    setTerakhir(layarKini === 'pilih' ? null : layarKini);
+    pindah('pilih');
   };
 
   const layar = () => {
-    if (!terbuka) {
-      return (
-        <Pembuka
-          onBuka={() => {
-            setTerbuka(true);
-          }}
-        />
-      );
-    }
-    switch (cara) {
+    switch (layarKini) {
       case null:
+        return (
+          <Pembuka
+            onBuka={() => {
+              pindah('pilih');
+            }}
+          />
+        );
+      case 'pilih':
         return (
           <CaraFoto
             awal={terakhir}
             adaUndangan={undangan !== null}
             onPilih={(pilihan) => {
-              setCara(pilihan);
+              pindah(pilihan);
               if (pilihan === 'jauhan' && undangan) gantiPagar(pagarTunggu(undangan));
             }}
           />
@@ -63,9 +67,8 @@ export function App() {
               ingatUndangan(null);
               setUndangan(null);
               gantiPagar('');
-              setCara(null);
               setTerakhir(null);
-              setTerbuka(false);
+              pindah(null);
             }}
             onGantiCara={gantiCara}
           />
@@ -73,7 +76,7 @@ export function App() {
     }
   };
 
-  return <Panggung terbuka={terbuka}>{layar()}</Panggung>;
+  return <Panggung terbuka={layarKini !== null}>{layar()}</Panggung>;
 }
 
 /** Halaman yang dibuka Nasywa dari tautan undangan. */

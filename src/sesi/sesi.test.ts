@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Aksi, fotoLengkap, jalankanSesi, type Sesi, sesiAwal } from './sesi';
+import { type Aksi, fotoLengkap, jalankanSesi, type Sesi, sesiAwal, sesiLanjut } from './sesi';
 
 const jalan = (sesi: Sesi<string>, ...aksi: Aksi<string>[]) => aksi.reduce(jalankanSesi, sesi);
 const DETAK: Aksi<string> = { jenis: 'detak' };
@@ -79,5 +79,13 @@ describe('sesi foto', () => {
   it('dari awal mengosongkan foto tetapi mengingat lama hitungan', () => {
     const s = jepret(jalan(sesiAwal(), { jenis: 'ganti-detik' }), 'a');
     expect(jalan(s, { jenis: 'dari-awal' })).toEqual(sesiAwal(5));
+  });
+
+  it('dilanjutkan dari pose pertama yang masih kosong', () => {
+    const tengah = sesiLanjut(['a', null, 'c', null], 5);
+    expect(tengah).toMatchObject({ pose: 1, detik: 5, fase: { jenis: 'siap' } });
+    expect(fotoLengkap(tengah)).toBeNull();
+    expect(fotoLengkap(jepret(jepret(tengah, 'b'), 'd'))).toEqual(['a', 'b', 'c', 'd']);
+    expect(fotoLengkap(sesiLanjut(['a', 'b', 'c', 'd'], 3))).toEqual(['a', 'b', 'c', 'd']);
   });
 });

@@ -39,6 +39,11 @@ export function sesiAwal<F>(detik: Detik = 3): Sesi<F> {
   return { foto: [null, null, null, null], pose: 0, terakhir: null, detik, fase: SIAP };
 }
 
+/** Sesi yang dilanjutkan setelah halaman dimuat ulang. */
+export function sesiLanjut<F>(foto: Empat<F | null>, detik: Detik): Sesi<F> {
+  return { ...sesiAwal(detik), foto, pose: NOMOR_POSE.find((n) => foto[n] === null) ?? 0 };
+}
+
 function isi<F>(foto: Empat<F | null>, pose: NomorPose, nilai: F | null): Empat<F | null> {
   const ambil = (n: NomorPose) => (n === pose ? nilai : foto[n]);
   return [ambil(0), ambil(1), ambil(2), ambil(3)];

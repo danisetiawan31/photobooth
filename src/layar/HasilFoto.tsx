@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { bagikan, bisaBagikan, perangkatApple, unduh } from '../bagikan/bagikan';
+import {
+  bagikan,
+  bagikanTeks,
+  bisaBagikan,
+  perangkatApple,
+  salin,
+  unduh,
+} from '../bagikan/bagikan';
 import { pesanGalat } from '../jauhan/kiriman';
 import type { Hasil } from './hasil';
 import { Yakin } from './Yakin';
@@ -15,13 +22,23 @@ interface Akhir {
   readonly onLanjut: () => void;
 }
 
+/** Hanya di HP Nasywa. */
+export interface UntukDani {
+  readonly kirim: (gambar: Blob) => Promise<void>;
+  readonly sudahTerkirim: boolean;
+  /** Pesan siap kirim, supaya Dani tahu hasilnya sudah bisa dilihat. */
+  readonly kabar: () => string;
+}
+
 interface Props {
   readonly hasil: Hasil;
+  /** Gambarnya sudah pernah tampil, jadi tidak perlu dicetak pelan-pelan lagi. */
+  readonly langsung: boolean;
   readonly tersimpan: boolean;
   readonly onTersimpan: () => void;
   readonly onGantiFrame?: () => void;
   readonly akhir: Akhir;
-  readonly kirimKeDani?: (gambar: Blob) => Promise<void>;
+  readonly untukDani?: UntukDani;
   /** Kabar dari luar layar ini, misalnya gagal menghapus. */
   readonly galat?: string | null;
 }
@@ -30,16 +47,20 @@ const tenang = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const layarSentuh = () => matchMedia('(pointer: coarse)').matches;
 
 export function HasilFoto(props: Props) {
-  const { hasil, tersimpan, onTersimpan, onGantiFrame, akhir, kirimKeDani, galat = null } = props;
-  const [mencetak, setMencetak] = useState(() => !tenang());
+  const { hasil, langsung, tersimpan, onTersimpan, onGantiFrame, akhir, untukDani } = props;
+  const { galat = null } = props;
+  const [mencetak, setMencetak] = useState(() => !langsung && !tenang());
   const [pesan, setPesan] = useState<string | null>(null);
   const [penuh, setPenuh] = useState(false);
   const [yakin, setYakin] = useState(false);
-  const [kiriman, setKiriman] = useState<'belum' | 'mengirim' | 'terkirim'>('belum');
+  const [kiriman, setKiriman] = useState<'belum' | 'mengirim' | 'terkirim' | 'dikabari'>(
+    untukDani?.sudahTerkirim ? 'terkirim' : 'belum',
+  );
   const [dukung] = useState(() => bisaBagikan(hasil.berkas));
   const [apple] = useState(() => perangkatApple(navigator.userAgent, navigator.maxTouchPoints));
 
-  const harusKirim = kirimKeDani !== undefined && kiriman !== 'terkirim';
+  const harusKirim = untukDani !== undefined && (kiriman === 'belum' || kiriman === 'mengirim');
+  const bisaKabari = untukDani !== undefined && kiriman === 'terkirim';
 
   const kirim = async () => {
     const h = await bagikan(hasil.berkas);
@@ -53,12 +74,23 @@ export function HasilFoto(props: Props) {
     try {
       await tujuan(hasil.berkas);
       setKiriman('terkirim');
-      setPesan('Sudah sampai ke Dani.');
+      setPesan('Sudah sampai ke Dani. Kabari, biar langsung dilihat.');
       onTersimpan();
     } catch (sebab) {
       setKiriman('belum');
       setPesan(`${pesanGalat(sebab)} Fotonya tetap aman.`);
     }
+  };
+
+  const kabari = async (teks: string) => {
+    const h = 'share' in navigator ? await bagikanTeks(teks) : 'gagal';
+    if (h === 'batal') return;
+    if (h === 'gagal' && !(await salin(teks))) {
+      setPesan('Belum bisa disalin. Kabari Dani lewat chat, ya.');
+      return;
+    }
+    setKiriman('dikabari');
+    setPesan(h === 'gagal' ? 'Pesannya sudah disalin. Tempel di chat Dani.' : null);
   };
 
   const simpan = () => {
@@ -109,10 +141,20 @@ export function HasilFoto(props: Props) {
             className="utama"
             disabled={mencetak || kiriman === 'mengirim'}
             onClick={() => {
-              void kirimHasil(kirimKeDani);
+              void kirimHasil(untukDani.kirim);
             }}
           >
             {kiriman === 'mengirim' ? 'Mengirim' : 'Kirim ke Dani'}
+          </button>
+        ) : bisaKabari ? (
+          <button
+            type="button"
+            className="utama"
+            onClick={() => {
+              void kabari(untukDani.kabar());
+            }}
+          >
+            Kabari Dani
           </button>
         ) : (
           <button type="button" className="utama" disabled={mencetak} onClick={simpan}>
@@ -120,12 +162,12 @@ export function HasilFoto(props: Props) {
           </button>
         )}
         <div className="sebaris">
-          {harusKirim && (
+          {(harusKirim || bisaKabari) && (
             <button type="button" className="kedua" disabled={mencetak} onClick={simpan}>
               {namaSimpan}
             </button>
           )}
-          {!harusKirim && dukung && (
+          {!harusKirim && !bisaKabari && dukung && (
             <button
               type="button"
               className="kedua"
