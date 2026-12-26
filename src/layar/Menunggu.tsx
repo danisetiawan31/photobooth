@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useHasil } from '../jauhan/useHasil';
 import type { Kabar } from '../jauhan/useKabar';
+import { sebutDia, useNama } from '../nama/nama';
 import type { Simpanan } from '../simpanan/simpanan';
 import { HasilFoto } from './HasilFoto';
 import { LayarKursi } from './LayarKursi';
@@ -18,6 +19,7 @@ interface Props {
 /** Halaman Dani setelah undangannya dikirim. */
 export function Menunggu({ id, kabar, simpanan, galatHapus, onKirimUlang, onHapus }: Props) {
   const { ada, putus } = kabar;
+  const nama = useNama();
   const { hasil, langsung, memuat, galat, buka, tersimpan, tandaiTersimpan } = useHasil(
     id,
     simpanan,
@@ -47,10 +49,10 @@ export function Menunggu({ id, kabar, simpanan, galatHapus, onKirimUlang, onHapu
   }
 
   const isi = ada
-    ? 'Nasywa sudah foto dan sudah memilih framenya.'
+    ? `${nama ?? 'Dia'} sudah foto dan sudah memilih framenya.`
     : putus
       ? 'Belum tersambung. Halaman ini akan mencoba lagi sendiri.'
-      : 'Tinggal menunggu Nasywa. Buka lagi halaman ini kapan saja.';
+      : `Tinggal menunggu ${sebutDia(nama)}. Buka lagi halaman ini kapan saja.`;
 
   return (
     <LayarKursi judul={ada ? 'Kursinya terisi' : 'Undangannya siap'} isi={isi} terisi={ada}>

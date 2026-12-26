@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { periksaKode, pesanGalat } from '../jauhan/kiriman';
 
 interface Props {
+  readonly isi: string;
   readonly onBenar: (kode: string) => void;
   /** Kosong bila kembali berarti kehilangan foto yang sudah diambil. */
   readonly onBatal?: () => void;
 }
 
-/** Hanya pemegang kode yang bisa membuat undangan, supaya jatah gratisnya tidak dipakai orang lain. */
-export function MasukKode({ onBenar, onBatal }: Props) {
+/** Hanya pemegang kode yang bisa membuat undangan dan mengatur nama, supaya jatah gratisnya tidak dipakai orang lain. */
+export function MasukKode({ isi, onBenar, onBatal }: Props) {
   const [kode, setKode] = useState('');
   const [memeriksa, setMemeriksa] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export function MasukKode({ onBenar, onBatal }: Props) {
     <main className="kode">
       <div className="kata">
         <h1>Kode rahasiamu</h1>
-        <p>Cukup sekali di perangkat ini. Nasywa tidak perlu kode.</p>
+        <p>{isi}</p>
       </div>
       <form
         onSubmit={(e) => {

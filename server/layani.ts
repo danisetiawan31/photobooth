@@ -11,6 +11,7 @@ import {
   PANJANG_KODE,
   SEMUA_BERKAS,
 } from '../shared/undangan.js';
+import { bacaNama } from '../shared/nama.js';
 import type { Gudang } from './gudang.js';
 
 export interface Perlengkapan {
@@ -43,7 +44,10 @@ function kodeBenar(request: Request, kode: string): boolean {
   );
 }
 
-const jalur = (id: string, berkas: Berkas) => `undangan/${id}/${berkas}.jpg`;
+const jalur = (id: string, berkas: Berkas) =>
+  `undangan/${id}/${berkas}.${berkas === 'nama' ? 'txt' : 'jpg'}`;
+const jenisIsi = (berkas: Berkas) =>
+  berkas === 'nama' ? 'text/plain; charset=utf-8' : 'image/jpeg';
 
 /** Membaca isi kiriman, tetapi berhenti begitu melewati batas ukuran. */
 async function bacaIsi(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -71,6 +75,13 @@ async function bacaIsi(request: Request): Promise<Uint8Array<ArrayBuffer> | null
 }
 
 const berupaJpeg = (isi: Uint8Array) => isi[0] === 0xff && isi[1] === 0xd8 && isi[2] === 0xff;
+
+/** Isi yang boleh disimpan, atau null bila bukan foto atau bukan nama. */
+function periksaIsi(berkas: Berkas, isi: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> | null {
+  if (berkas !== 'nama') return berupaJpeg(isi) ? isi : null;
+  const nama = bacaNama(new TextDecoder().decode(isi));
+  return nama === null ? null : new TextEncoder().encode(nama);
+}
 
 async function proses(request: Request, alat: Perlengkapan, kode: string): Promise<Response> {
   const { gudang, sekarang = () => new Date() } = alat;
@@ -102,8 +113,9 @@ async function proses(request: Request, alat: Perlengkapan, kode: string): Promi
     }
     const isi = await bacaIsi(request);
     if (!isi) return jawab(413);
-    if (!berupaJpeg(isi)) return jawab(415);
-    await gudang.simpan(jalur(id, berkas), isi, MASA_HARI);
+    const layak = periksaIsi(berkas, isi);
+    if (!layak) return jawab(415);
+    await gudang.simpan(jalur(id, berkas), layak, jenisIsi(berkas), MASA_HARI);
     return jawab(204);
   }
 
@@ -117,7 +129,7 @@ async function proses(request: Request, alat: Perlengkapan, kode: string): Promi
   const isi = await gudang.baca(jalur(id, berkas));
   if (!isi) return jawab(404);
   if (!masihBerlaku(isi.diunggah)) return jawab(410);
-  return jawab(200, isi.data, 'image/jpeg');
+  return jawab(200, isi.data, jenisIsi(berkas));
 }
 
 export async function layani(request: Request, alat: Perlengkapan): Promise<Response> {

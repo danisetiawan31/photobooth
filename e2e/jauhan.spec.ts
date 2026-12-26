@@ -35,122 +35,128 @@ async function tidakBertumpuk(page: Page, ...pilihan: string[]): Promise<void> {
   }
 }
 
-test('dari foto Dani sampai hasilnya diterima lagi', async ({ page, browser }, info) => {
-  // Dua orang memotret 4 pose dan mencetak, jadi butuh waktu lebih lama daripada test lain.
-  test.slow();
-  const masalah: string[] = [];
-  page.on('pageerror', (e) => masalah.push(e.message));
-  await menuBerbagi(page);
-  await jamTiruan(page);
-  await page.goto('/');
-  await pilihCara(page, 'Lagi jauhan');
-  await terlihatUtuh(page, 'Masuk', 'Kembali');
-  await potret(page, info, 'd1-kode');
-  await isiKode(page, KODE_TIRUAN);
-  await terlihatUtuh(page, 'Nyalakan kamera', 'Ganti cara foto');
-  await page.waitForTimeout(600);
-  await potret(page, info, 'd2-izin');
-  await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
-  await kameraHidup(page);
-  await terlihatUtuh(page, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
-  await potret(page, info, 'd3-kamera');
-  await empatFoto(page, 'Tinggal Nasywa');
-  await terlihatUtuh(page, 'Undang Nasywa', 'Foto ulang semua', 'Ulangi foto 1', 'Ulangi foto 4');
-  await potret(page, info, 'd4-periksa');
-  await page.getByRole('button', { name: 'Undang Nasywa' }).click();
-  await undanganSiap(page);
-  await terlihatUtuh(page, 'Kirim ke Nasywa', 'Salin undangan', 'Ganti pesan', 'Sudah kukirim');
-  await expect(page.locator('.tiket')).toBeInViewport({ ratio: 1 });
-  await tidakBertumpuk(page, '.undang .kepala', '.tiket', '.pesan', '.undang .bawah');
-  await expect(page.getByText('Berlaku 7 hari')).toBeInViewport({ ratio: 1 });
-  await potret(page, info, 'd5-undang');
+test(
+  'dari foto Dani sampai hasilnya diterima lagi',
+  { tag: '@tampilan' },
+  async ({ page, browser }, info) => {
+    // Dua orang memotret 4 pose dan mencetak, jadi butuh waktu lebih lama daripada test lain.
+    test.slow();
+    const masalah: string[] = [];
+    page.on('pageerror', (e) => masalah.push(e.message));
+    await menuBerbagi(page);
+    await jamTiruan(page);
+    await page.goto('/');
+    await pilihCara(page, 'Lagi jauhan');
+    await terlihatUtuh(page, 'Masuk', 'Kembali');
+    await potret(page, info, 'd1-kode');
+    await isiKode(page, KODE_TIRUAN);
+    await terlihatUtuh(page, 'Nyalakan kamera', 'Ganti cara foto');
+    await page.waitForTimeout(600);
+    await potret(page, info, 'd2-izin');
+    await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
+    await kameraHidup(page);
+    await terlihatUtuh(page, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
+    await potret(page, info, 'd3-kamera');
+    await empatFoto(page, 'Tinggal Nasywa');
+    await terlihatUtuh(page, 'Undang Nasywa', 'Foto ulang semua', 'Ulangi foto 1', 'Ulangi foto 4');
+    await potret(page, info, 'd4-periksa');
+    await page.getByRole('button', { name: 'Undang Nasywa' }).click();
+    await undanganSiap(page);
+    await terlihatUtuh(page, 'Kirim ke Nasywa', 'Salin tautan', 'Ganti pesan', 'Sudah kukirim');
+    await expect(page.locator('.tiket')).toBeInViewport({ ratio: 1 });
+    await tidakBertumpuk(page, '.undang .kepala', '.tiket', '.pesan', '.undang .bawah');
+    await expect(page.getByText('Berlaku 7 hari')).toBeInViewport({ ratio: 1 });
+    await potret(page, info, 'd5-undang');
 
-  await page.getByRole('button', { name: 'Ganti pesan' }).click();
-  await page.getByRole('button', { name: 'Kirim ke Nasywa' }).click();
-  await expect(page.getByRole('heading', { name: 'Undangannya siap' })).toBeVisible();
-  await terlihatUtuh(page, 'Kirim ulang undangan', 'Hapus undangan');
-  await page.waitForTimeout(600);
-  await potret(page, info, 'd6-menunggu');
-  const pesan = (await page.locator('html').getAttribute('data-pesan')) ?? '';
-  expect(pesan).toMatch(/^Aku sudah foto duluan\..*\nhttp:\/\/localhost:4173\/undangan#[\w-]{22}$/);
-  const alamat = pesan.split('\n')[1] ?? '';
+    await page.getByRole('button', { name: 'Ganti pesan' }).click();
+    await page.getByRole('button', { name: 'Kirim ke Nasywa' }).click();
+    await expect(page.getByRole('heading', { name: 'Undangannya siap' })).toBeVisible();
+    await terlihatUtuh(page, 'Kirim ulang undangan', 'Hapus undangan');
+    await page.waitForTimeout(600);
+    await potret(page, info, 'd6-menunggu');
+    const pesan = (await page.locator('html').getAttribute('data-pesan')) ?? '';
+    expect(pesan).toMatch(
+      /^Aku sudah foto duluan\..*\nhttp:\/\/localhost:4173\/undangan#[\w-]{22}$/,
+    );
+    const alamat = pesan.split('\n')[1] ?? '';
 
-  const nasywa = await nasywaBuka(browser, alamat);
-  await menuBerbagi(nasywa);
-  await nasywa.reload();
-  nasywa.on('pageerror', (e) => masalah.push(e.message));
-  const terkirim: string[] = [];
-  nasywa.on('request', (r) => {
-    if (r.method() !== 'GET') terkirim.push(`${r.method()} ${new URL(r.url()).search}`);
-  });
-  await terlihatUtuh(nasywa, 'Duduk di sini');
-  await nasywa.waitForTimeout(600);
-  await potret(nasywa, info, 'n1-undangan');
-  await nasywa.getByRole('button', { name: 'Duduk di sini' }).click();
-  await terlihatUtuh(nasywa, 'Nyalakan kamera');
-  await expect(nasywa.getByText('dihapus setelah 7 hari')).toBeInViewport({ ratio: 1 });
-  await nasywa.waitForTimeout(600);
-  await potret(nasywa, info, 'n2-izin');
-  await nasywa.getByRole('button', { name: 'Nyalakan kamera' }).click();
-  await kameraHidup(nasywa);
-  await expect(nasywa.getByRole('img', { name: 'Foto 1 Dani' })).toBeInViewport({ ratio: 1 });
-  await terlihatUtuh(nasywa, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
-  await potret(nasywa, info, 'n3-kamera');
-  await empatFoto(nasywa, 'Nah, ini kita');
-  await potret(nasywa, info, 'n4-periksa');
-  await nasywa.getByRole('button', { name: 'Pilih framenya' }).click();
-  await expect(nasywa.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
-  await nasywa.waitForTimeout(600);
-  await potret(nasywa, info, 'n5-pilih');
-  await nasywa.getByRole('button', { name: 'Pakai frame ini' }).click();
-  await jadi(nasywa);
-  await terlihatUtuh(nasywa, 'Kirim ke Dani', 'Ganti frame', 'Foto lagi');
-  await nasywa.waitForTimeout(600);
-  await potret(nasywa, info, 'n6-hasil');
-  // Sebelum tombolnya ditekan, tidak ada apa pun yang keluar dari HP Nasywa.
-  expect(terkirim).toEqual([]);
+    const nasywa = await nasywaBuka(browser, alamat);
+    await menuBerbagi(nasywa);
+    await nasywa.reload();
+    nasywa.on('pageerror', (e) => masalah.push(e.message));
+    const terkirim: string[] = [];
+    nasywa.on('request', (r) => {
+      if (r.method() !== 'GET') terkirim.push(`${r.method()} ${new URL(r.url()).search}`);
+    });
+    await terlihatUtuh(nasywa, 'Duduk di sini');
+    await nasywa.waitForTimeout(600);
+    await potret(nasywa, info, 'n1-undangan');
+    await nasywa.getByRole('button', { name: 'Duduk di sini' }).click();
+    await terlihatUtuh(nasywa, 'Nyalakan kamera');
+    await expect(nasywa.getByText('dihapus setelah 7 hari')).toBeInViewport({ ratio: 1 });
+    await nasywa.waitForTimeout(600);
+    await potret(nasywa, info, 'n2-izin');
+    await nasywa.getByRole('button', { name: 'Nyalakan kamera' }).click();
+    await kameraHidup(nasywa);
+    await expect(nasywa.getByRole('img', { name: 'Foto 1 Dani' })).toBeInViewport({ ratio: 1 });
+    await terlihatUtuh(nasywa, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
+    await potret(nasywa, info, 'n3-kamera');
+    await empatFoto(nasywa, 'Nah, ini kita');
+    await potret(nasywa, info, 'n4-periksa');
+    await nasywa.getByRole('button', { name: 'Pilih framenya' }).click();
+    await expect(nasywa.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
+    await nasywa.waitForTimeout(600);
+    await potret(nasywa, info, 'n5-pilih');
+    await nasywa.getByRole('button', { name: 'Pakai frame ini' }).click();
+    await jadi(nasywa);
+    await terlihatUtuh(nasywa, 'Kirim ke Dani', 'Ganti frame', 'Foto lagi');
+    await nasywa.waitForTimeout(600);
+    await potret(nasywa, info, 'n6-hasil');
+    // Sebelum tombolnya ditekan, tidak ada apa pun yang keluar dari HP Nasywa.
+    expect(terkirim).toEqual([]);
 
-  await page.clock.runFor(15_000);
-  await expect(page.getByRole('heading', { name: 'Undangannya siap' })).toBeVisible();
-  await nasywaKirim(nasywa);
-  expect(terkirim).toEqual(['PUT ?berkas=hasil']);
-  await terlihatUtuh(nasywa, 'Kabari Dani', 'Ganti frame', 'Foto lagi');
-  await potret(nasywa, info, 'n7-terkirim');
-  await nasywa.getByRole('button', { name: 'Kabari Dani' }).click();
-  await expect(nasywa.getByRole('button', { name: 'Kabari Dani' })).toBeHidden();
-  const kabar = (await nasywa.locator('html').getAttribute('data-pesan')) ?? '';
-  expect(kabar).toMatch(
-    /^Kursinya sudah aku isi\..*\nhttp:\/\/localhost:4173\/#tunggu=[\w-]{22}\.\d+$/,
-  );
+    await page.clock.runFor(15_000);
+    await expect(page.getByRole('heading', { name: 'Undangannya siap' })).toBeVisible();
+    await nasywaKirim(nasywa);
+    expect(terkirim).toEqual(['PUT ?berkas=hasil']);
+    await terlihatUtuh(nasywa, 'Kabari Dani', 'Ganti frame', 'Foto lagi');
+    await potret(nasywa, info, 'n7-terkirim');
+    await nasywa.getByRole('button', { name: 'Kabari Dani' }).click();
+    await expect(nasywa.getByRole('button', { name: 'Kabari Dani' })).toBeHidden();
+    const kabar = (await nasywa.locator('html').getAttribute('data-pesan')) ?? '';
+    expect(kabar).toMatch(
+      /^Kursinya sudah aku isi\..*\nhttp:\/\/localhost:4173\/#tunggu=[\w-]{22}\.\d+$/,
+    );
 
-  // Tautan dari Nasywa membuka hasilnya di perangkat Dani mana pun, tanpa kode.
-  const lain = await nasywaBuka(browser, kabar.split('\n')[1] ?? '');
-  await expect(lain.getByRole('heading', { name: 'Kursinya terisi' })).toBeVisible();
-  await lain.context().close();
+    // Tautan dari Nasywa membuka hasilnya di perangkat Dani mana pun, tanpa kode.
+    const lain = await nasywaBuka(browser, kabar.split('\n')[1] ?? '');
+    await expect(lain.getByRole('heading', { name: 'Kursinya terisi' })).toBeVisible();
+    await lain.context().close();
 
-  await page.clock.runFor(15_000);
-  await expect(page.getByRole('heading', { name: 'Kursinya terisi' })).toBeVisible();
-  await terlihatUtuh(page, 'Lihat hasilnya', 'Hapus undangan');
-  await page.waitForTimeout(600);
-  await potret(page, info, 'd7-terisi');
-  await page.getByRole('button', { name: 'Lihat hasilnya' }).click();
-  await jadi(page);
-  await terlihatUtuh(page, 'Hapus sekarang');
-  await page.waitForTimeout(600);
-  await potret(page, info, 'd8-hasil');
-  const ukuran = await sidikGambar(page);
-  expect([ukuran.lebar, ukuran.tinggi]).toEqual([1080, 1920]);
+    await page.clock.runFor(15_000);
+    await expect(page.getByRole('heading', { name: 'Kursinya terisi' })).toBeVisible();
+    await terlihatUtuh(page, 'Lihat hasilnya', 'Hapus undangan');
+    await page.waitForTimeout(600);
+    await potret(page, info, 'd7-terisi');
+    await page.getByRole('button', { name: 'Lihat hasilnya' }).click();
+    await jadi(page);
+    await terlihatUtuh(page, 'Hapus sekarang');
+    await page.waitForTimeout(600);
+    await potret(page, info, 'd8-hasil');
+    const ukuran = await sidikGambar(page);
+    expect([ukuran.lebar, ukuran.tinggi]).toEqual([1080, 1920]);
 
-  await page.getByRole('button', { name: 'Hapus sekarang' }).click();
-  await expect(page.getByRole('dialog')).toContainText('belum kamu simpan');
-  await page.getByRole('button', { name: 'Ya, hapus' }).click();
-  await expect(page.getByRole('button', { name: 'Buka tirainya' })).toBeVisible();
-  expect(new URL(page.url()).hash).toBe('');
-  await nasywa.goto('about:blank');
-  await nasywa.goto(alamat);
-  await expect(nasywa.getByRole('heading', { name: 'Kursinya belum ketemu' })).toBeVisible();
-  expect(masalah).toEqual([]);
-});
+    await page.getByRole('button', { name: 'Hapus sekarang' }).click();
+    await expect(page.getByRole('dialog')).toContainText('belum kamu simpan');
+    await page.getByRole('button', { name: 'Ya, hapus' }).click();
+    await expect(page.getByRole('button', { name: 'Buka tirainya' })).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('');
+    await nasywa.goto('about:blank');
+    await nasywa.goto(alamat);
+    await expect(nasywa.getByRole('heading', { name: 'Kursinya belum ketemu' })).toBeVisible();
+    expect(masalah).toEqual([]);
+  },
+);
 
 test('Dani selalu di kiri dan Nasywa di kanan', async ({ page, browser }) => {
   await kameraWarna(page, '#e01010');
@@ -328,13 +334,16 @@ test('undangan bisa disalin, juga bila menu berbagi ditolak', async ({ page, con
   const alamat = await daniMengundang(page);
   const papan = () => page.evaluate(() => navigator.clipboard.readText());
   const pesan = `Kursi di sebelahku masih kosong. Mau foto bareng?\n${alamat}`;
-  for (const tombol of ['Salin undangan', 'Kirim ke Nasywa']) {
+  for (const [tombol, isi, kabar] of [
+    ['Salin tautan', alamat, 'Tautannya sudah disalin.'],
+    ['Kirim ke Nasywa', pesan, 'Pesannya sudah disalin.'],
+  ] as const) {
     await page.evaluate(() => navigator.clipboard.writeText('kosong'));
     await page.getByRole('button', { name: tombol }).click();
-    await expect(page.getByText('Pesannya sudah disalin.')).toBeVisible();
-    expect((await papan()).replace('\r', '')).toBe(pesan);
+    await expect(page.getByText(kabar)).toBeVisible();
+    expect((await papan()).replace('\r', '')).toBe(isi);
     await page.getByRole('button', { name: 'Ganti pesan' }).click();
-    await expect(page.getByText('Pesannya sudah disalin.')).toBeHidden();
+    await expect(page.getByText(kabar)).toBeHidden();
     for (let n = 0; n < 2; n++) await page.getByRole('button', { name: 'Ganti pesan' }).click();
   }
 });
@@ -360,27 +369,31 @@ test('undangan yang tidak bisa disalin dijelaskan', async ({ page }) => {
     navigator.clipboard.writeText = () => Promise.reject(new DOMException('contoh'));
   });
   await daniMengundang(page);
-  await page.getByRole('button', { name: 'Salin undangan' }).click();
+  await page.getByRole('button', { name: 'Salin tautan' }).click();
   await expect(page.getByText('Belum bisa disalin.')).toBeVisible();
 });
 
-test('garis batas dan petunjuk foto jauhan tidak keluar dari setengah layar', async ({ page }) => {
-  await daniSiapFoto(page);
-  const bidikan = await page.locator('.bidikan').boundingBox();
-  const garis = await page.locator('.garis').boundingBox();
-  const saran = await page.getByText('Wajahmu di sini').boundingBox();
-  if (!bidikan || !garis || !saran) throw new Error('Area kamera tidak tampil');
-  expect(garis.x).toBeGreaterThanOrEqual(bidikan.x - 0.5);
-  expect(garis.x + garis.width).toBeLessThanOrEqual(bidikan.x + bidikan.width + 0.5);
-  expect(garis.height).toBeGreaterThan(bidikan.height * 0.4);
-  expect(saran.y + saran.height).toBeLessThanOrEqual(garis.y + garis.height);
-  expect(bidikan.width / bidikan.height).toBeGreaterThan(0.58);
-  expect(bidikan.width / bidikan.height).toBeLessThan(0.63);
-});
+test(
+  'garis batas dan petunjuk foto jauhan tidak keluar dari setengah layar',
+  { tag: '@tampilan' },
+  async ({ page }) => {
+    await daniSiapFoto(page);
+    const bidikan = await page.locator('.bidikan').boundingBox();
+    const garis = await page.locator('.garis').boundingBox();
+    const saran = await page.getByText('Wajahmu di sini').boundingBox();
+    if (!bidikan || !garis || !saran) throw new Error('Area kamera tidak tampil');
+    expect(garis.x).toBeGreaterThanOrEqual(bidikan.x - 0.5);
+    expect(garis.x + garis.width).toBeLessThanOrEqual(bidikan.x + bidikan.width + 0.5);
+    expect(garis.height).toBeGreaterThan(bidikan.height * 0.4);
+    expect(saran.y + saran.height).toBeLessThanOrEqual(garis.y + garis.height);
+    expect(bidikan.width / bidikan.height).toBeGreaterThan(0.58);
+    expect(bidikan.width / bidikan.height).toBeLessThan(0.63);
+  },
+);
 
 test('undangan punya pratinjau untuk WhatsApp', async ({ request }) => {
   const isi = await (await request.get('/undangan')).text();
-  expect(isi).toContain('<meta property="og:title" content="Undangan untuk Nasywa"');
+  expect(isi).toContain('<meta property="og:title" content="Undangan untukmu"');
   const gambar = await request.get('/undangan.jpg');
   expect(gambar.headers()['content-type']).toBe('image/jpeg');
 });

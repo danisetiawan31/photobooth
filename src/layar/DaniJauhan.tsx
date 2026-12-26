@@ -3,8 +3,16 @@ import { buatId } from '../../shared/undangan';
 import type { EmpatKanvas } from '../cetak/bahan';
 import { alamatUndangan } from '../jauhan/alamat';
 import { ingatKode, kodeDiingat, type UndanganDani } from '../jauhan/ingatan';
-import { GagalKirim, hapusUndangan, kirimFotoDani, pesanGalat } from '../jauhan/kiriman';
+import {
+  GagalKirim,
+  hapusUndangan,
+  kirimFotoDani,
+  pesanGalat,
+  ambilNama,
+  namaUndangan,
+} from '../jauhan/kiriman';
 import { useKabar } from '../jauhan/useKabar';
+import { NamaTamu, namaTetap, useNama } from '../nama/nama';
 import { usePeringatan } from '../sesi/usePeringatan';
 import { useSesiFoto } from '../sesi/useSesiFoto';
 import { Lanjutkan } from '../simpanan/Lanjutkan';
@@ -38,6 +46,7 @@ export function DaniJauhan(props: Props) {
 function Berjauhan(props: Props & { readonly simpanan: Simpanan }) {
   const { undangan, onUndangan, onDihapus, onGantiCara, simpanan } = props;
   const { catatan } = simpanan.awal;
+  const nama = useNama();
   const sesiFoto = useSesiFoto('dani', simpanan);
   const [kode, setKode] = useState<Kode>(() => {
     const ingatan = kodeDiingat();
@@ -70,7 +79,7 @@ function Berjauhan(props: Props & { readonly simpanan: Simpanan }) {
     setPengiriman({ jenis: 'mengirim', nomor: 1 });
     simpanan.catat({ langkah: 'kirim', id });
     try {
-      await kirimFotoDani(id, dengan, kiriman, (nomor) => {
+      await kirimFotoDani(id, dengan, nama, kiriman, (nomor) => {
         setPengiriman({ jenis: 'mengirim', nomor });
       });
       sesiFoto.kamera.matikan();
@@ -99,6 +108,7 @@ function Berjauhan(props: Props & { readonly simpanan: Simpanan }) {
   if (kode.jenis === 'tanya' && (undangan === null || mauHapus)) {
     return (
       <MasukKode
+        isi={`Cukup sekali di perangkat ini. ${nama ?? 'Yang kamu undang'} tidak perlu kode.`}
         onBenar={(baru) => {
           ingatKode(baru);
           setKode({ jenis: 'ada', kode: baru });
@@ -179,6 +189,21 @@ function Diundang(props: PropsDiundang) {
   const { undangan, simpanan, foto, mengundang, onMengundang, galatHapus, onHapus } = props;
   const { awal, catat, kosongkan } = simpanan;
   const kabar = useKabar(undangan.id, awal.catatan.terisi);
+  // Undangan membawa namanya sendiri, walaupun nama di perangkat ini sudah diganti.
+  const [nama, setNama] = useState(() => namaUndangan(undangan.id) ?? namaTetap(location.hostname));
+
+  useEffect(() => {
+    let batal = false;
+    ambilNama(undangan.id).then(
+      (dikirim) => {
+        if (!batal && dikirim !== null) setNama(dikirim);
+      },
+      () => undefined,
+    );
+    return () => {
+      batal = true;
+    };
+  }, [undangan.id]);
 
   useEffect(() => {
     if (kabar.ada) catat({ terisi: true });
@@ -186,30 +211,34 @@ function Diundang(props: PropsDiundang) {
 
   if (mengundang && !kabar.ada) {
     return (
-      <Undang
-        foto={foto}
-        pengiriman={{
-          jenis: 'terkirim',
-          alamat: alamatUndangan(location.origin, undangan.id),
-          onSelesai() {
-            kosongkan();
-            onMengundang(false);
-          },
-        }}
-      />
+      <NamaTamu value={nama}>
+        <Undang
+          foto={foto}
+          pengiriman={{
+            jenis: 'terkirim',
+            alamat: alamatUndangan(location.origin, undangan.id),
+            onSelesai() {
+              kosongkan();
+              onMengundang(false);
+            },
+          }}
+        />
+      </NamaTamu>
     );
   }
   return (
-    <Menunggu
-      id={undangan.id}
-      kabar={kabar}
-      simpanan={simpanan}
-      galatHapus={galatHapus}
-      onKirimUlang={() => {
-        catat({ langkah: 'undang', tersimpan: true });
-        onMengundang(true);
-      }}
-      onHapus={onHapus}
-    />
+    <NamaTamu value={nama}>
+      <Menunggu
+        id={undangan.id}
+        kabar={kabar}
+        simpanan={simpanan}
+        galatHapus={galatHapus}
+        onKirimUlang={() => {
+          catat({ langkah: 'undang', tersimpan: true });
+          onMengundang(true);
+        }}
+        onHapus={onHapus}
+      />
+    </NamaTamu>
   );
 }

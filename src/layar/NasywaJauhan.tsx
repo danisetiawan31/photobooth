@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { EmpatKanvas } from '../cetak/bahan';
 import { alamatHasil, dalamAplikasi } from '../jauhan/alamat';
-import { adaHasil, ambilFotoDani, GagalKirim, kirimHasil, pesanGalat } from '../jauhan/kiriman';
+import {
+  adaHasil,
+  ambilFotoDani,
+  ambilNama,
+  GagalKirim,
+  kirimHasil,
+  pesanGalat,
+} from '../jauhan/kiriman';
 import { useHasil } from '../jauhan/useHasil';
+import { NamaTamu, namaTetap, useNama } from '../nama/nama';
 import { Lanjutkan } from '../simpanan/Lanjutkan';
 import type { Simpanan } from '../simpanan/simpanan';
 import { FotoLaluCetak } from './FotoLaluCetak';
 import { HasilFoto } from './HasilFoto';
 import { LayarKursi } from './LayarKursi';
+
+const sapa = (salam: string, nama: string | null) => (nama === null ? salam : `${salam}, ${nama}`);
 
 type Muatan =
   | { readonly jenis: 'memuat' }
@@ -30,7 +40,7 @@ export function UndanganTidakAda() {
 export function NasywaJauhan({ id }: { readonly id: string }) {
   return (
     <Lanjutkan tempat={`nasywa-${id}`}>
-      {(simpanan) => <Tamu id={id} simpanan={simpanan} />}
+      {(simpanan) => <Bernama id={id} simpanan={simpanan} />}
     </Lanjutkan>
   );
 }
@@ -40,7 +50,18 @@ interface PropsTamu {
   readonly simpanan: Simpanan;
 }
 
-function Tamu({ id, simpanan }: PropsTamu) {
+/** Undangan membawa nama tamunya, jadi setiap orang hanya melihat namanya sendiri. */
+function Bernama(props: PropsTamu) {
+  const [nama, setNama] = useState(() => namaTetap(location.hostname));
+  return (
+    <NamaTamu value={nama}>
+      <Tamu {...props} onNama={setNama} />
+    </NamaTamu>
+  );
+}
+
+function Tamu({ id, simpanan, onNama }: PropsTamu & { readonly onNama: (nama: string) => void }) {
+  const nama = useNama();
   const { awal, catat, kosongkan } = simpanan;
   const [muatan, setMuatan] = useState<Muatan>({ jenis: 'memuat' });
   const [percobaan, setPercobaan] = useState(0);
@@ -52,7 +73,10 @@ function Tamu({ id, simpanan }: PropsTamu) {
 
   useEffect(() => {
     let batal = false;
-    Promise.all([ambilFotoDani(id), adaHasil(id)]).then(
+    const bernama = ambilNama(id).then((dikirim) => {
+      if (!batal && dikirim !== null) onNama(dikirim);
+    });
+    Promise.all([ambilFotoDani(id), adaHasil(id), bernama]).then(
       ([dani, sudahSelesai]) => {
         if (!batal) setMuatan({ jenis: 'siap', dani, sudahSelesai });
       },
@@ -63,14 +87,14 @@ function Tamu({ id, simpanan }: PropsTamu) {
     return () => {
       batal = true;
     };
-  }, [id, percobaan]);
+  }, [id, percobaan, onNama]);
 
   if (muatan.jenis === 'gagal') {
     if (muatan.sebab instanceof GagalKirim && muatan.sebab.sebab === 'habis') {
       return <UndanganTidakAda />;
     }
     return (
-      <LayarKursi judul="Hai, Nasywa" isi={pesanGalat(muatan.sebab)} terisi={false}>
+      <LayarKursi judul={sapa('Hai', nama)} isi={pesanGalat(muatan.sebab)} terisi={false}>
         <button
           type="button"
           className="utama"
@@ -110,7 +134,7 @@ function Tamu({ id, simpanan }: PropsTamu) {
   }
   return (
     <LayarKursi
-      judul="Hai, Nasywa"
+      judul={sapa('Hai', nama)}
       isi="Aku sudah foto duluan. Kursi di sebelahku masih kosong."
       terisi={false}
     >
@@ -158,6 +182,7 @@ function SudahSelesai({
   simpanan,
   onFotoLagi,
 }: PropsTamu & { readonly onFotoLagi: () => void }) {
+  const nama = useNama();
   const { hasil, langsung, memuat, galat, buka, tersimpan, tandaiTersimpan } = useHasil(
     id,
     simpanan,
@@ -182,7 +207,7 @@ function SudahSelesai({
     );
   }
   return (
-    <LayarKursi judul="Hai lagi, Nasywa" isi="Foto kita sudah sampai ke Dani." terisi>
+    <LayarKursi judul={sapa('Hai lagi', nama)} isi="Foto kita sudah sampai ke Dani." terisi>
       <p className="kecil" role="status">
         {galat}
       </p>

@@ -1,4 +1,5 @@
 import type { Empat, EmpatKanvas } from '../cetak/bahan';
+import { sebutDia, sebutKamu } from '../nama/nama';
 
 /** Siapa yang sedang difoto di HP ini. */
 export type Mode =
@@ -19,11 +20,15 @@ interface Naskah {
   readonly periksa: { readonly judul: string; readonly lembar: string; readonly lanjut: string };
 }
 
-export const NASKAH: Record<Mode['jenis'], Naskah> = {
-  bareng: {
+/** `nama` adalah nama tamu, atau null bila belum diatur. */
+export const naskah = (jenis: Mode['jenis'], nama: string | null): Naskah =>
+  SEMUA[jenis](sebutDia(nama), sebutKamu(nama));
+
+const SEMUA: Record<Mode['jenis'], (dia: string, kamu: string) => Naskah> = {
+  bareng: (_, kamu) => ({
     pose: [
       { judul: 'Angkat hati', petunjuk: 'Bikin hati pakai tangan masing-masing.' },
-      { judul: 'Pura-pura kaget', petunjuk: 'Dani menunjuk, Nasywa kaget.' },
+      { judul: 'Pura-pura kaget', petunjuk: `Dani menunjuk, ${kamu} kaget.` },
       { judul: 'Dua jari', petunjuk: 'Klasik, tapi harus ada.' },
       { judul: 'Gaya bebas', petunjuk: 'Yang terakhir terserah kalian.' },
     ],
@@ -33,28 +38,28 @@ export const NASKAH: Record<Mode['jenis'], Naskah> = {
       janji: 'Fotonya tetap di perangkat ini, tidak dikirim ke mana pun.',
     },
     garis: 'Pastikan wajah kalian di dalam garis',
-    periksa: { judul: 'Bagus semua', lembar: 'Dani & Nasywa', lanjut: 'Pilih framenya' },
-  },
-  dani: {
+    periksa: { judul: 'Bagus semua', lembar: `Dani & ${kamu}`, lanjut: 'Pilih framenya' },
+  }),
+  dani: (dia) => ({
     pose: [
-      { judul: 'Angkat hatimu', petunjuk: 'Nanti Nasywa mengangkat satu lagi.' },
-      { judul: 'Tunjuk ke sebelah', petunjuk: 'Nanti Nasywa pura-pura kaget di sana.' },
-      { judul: 'Ulurkan tangan', petunjuk: 'Tahan. Nanti Nasywa menyambutnya.' },
+      { judul: 'Angkat hatimu', petunjuk: `Nanti ${dia} mengangkat satu lagi.` },
+      { judul: 'Tunjuk ke sebelah', petunjuk: `Nanti ${dia} pura-pura kaget di sana.` },
+      { judul: 'Ulurkan tangan', petunjuk: `Tahan. Nanti ${dia} menyambutnya.` },
       { judul: 'Gaya bebas', petunjuk: 'Yang terakhir terserah kamu.' },
     ],
     izin: {
       judul: 'Kamu duluan',
-      saran: 'Kamu duduk di kiri, kursi kanan untuk Nasywa.',
-      janji: 'Fotomu baru dikirim saat kamu mengundang Nasywa, dan dihapus setelah 7 hari.',
+      saran: `Kamu duduk di kiri, kursi kanan untuk ${dia}.`,
+      janji: `Fotomu baru dikirim saat kamu mengundang ${dia}, dan dihapus setelah 7 hari.`,
     },
     garis: 'Wajahmu di sini',
     periksa: {
-      judul: 'Tinggal Nasywa',
+      judul: `Tinggal ${dia}`,
       lembar: 'Kursi A2 masih kosong',
-      lanjut: 'Undang Nasywa',
+      lanjut: `Undang ${dia}`,
     },
-  },
-  nasywa: {
+  }),
+  nasywa: (_, kamu) => ({
     pose: [
       { judul: 'Angkat hatimu', petunjuk: 'Aku sudah angkat satu. Giliranmu.' },
       { judul: 'Pura-pura kaget', petunjuk: 'Aku lagi nunjuk kamu.' },
@@ -67,6 +72,6 @@ export const NASKAH: Record<Mode['jenis'], Naskah> = {
       janji: 'Yang dikirim ke Dani hanya gambar jadinya, dan dihapus setelah 7 hari.',
     },
     garis: 'Wajahmu di sini',
-    periksa: { judul: 'Nah, ini kita', lembar: 'Dani & Nasywa', lanjut: 'Pilih framenya' },
-  },
+    periksa: { judul: 'Nah, ini kita', lembar: `Dani & ${kamu}`, lanjut: 'Pilih framenya' },
+  }),
 };

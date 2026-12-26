@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { bagikanTeks, salin } from '../bagikan/bagikan';
 import type { EmpatKanvas } from '../cetak/bahan';
 import { NOMOR_POSE } from '../sesi/pose';
+import { sebutDia, useNama } from '../nama/nama';
 import kursiDani from './gambar/kursi-dani.webp';
 import { IkonCentang, IkonSalin } from './Ikon';
 import { FotoJadi } from './Pasangan';
@@ -30,11 +31,12 @@ interface Props {
 }
 
 export function Undang({ foto, pengiriman, onUlang, onPeriksaLagi }: Props) {
+  const nama = useNama();
   return (
     <main className="undang">
       <header className="kepala">
         <small>4 fotomu sudah siap</small>
-        <h1>Undang Nasywa</h1>
+        <h1>Undang {sebutDia(nama)}</h1>
       </header>
       <div className="ruang-tiket">
         <div className="tiket">
@@ -50,7 +52,7 @@ export function Undang({ foto, pengiriman, onUlang, onPeriksaLagi }: Props) {
           <dl>
             <div>
               <dt>Tiket untuk</dt>
-              <dd className="nasywa">Nasywa</dd>
+              <dd className="nasywa">{nama ?? 'Kamu'}</dd>
             </div>
             <div>
               <dt>Baris</dt>
@@ -101,6 +103,7 @@ interface PropsTautan {
 const LAMA_CENTANG = 2500;
 
 function KirimTautan({ alamat, onSelesai }: PropsTautan) {
+  const dia = sebutDia(useNama());
   const [nomor, setNomor] = useState(0);
   const [kabar, setKabar] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState(false);
@@ -117,12 +120,12 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
     };
   }, [tersalin]);
 
-  const salinPesan = async () => {
-    const bisa = await salin(lengkap);
+  const salinIsi = async (isi: string, sebutan: string) => {
+    const bisa = await salin(isi);
     setTersalin(bisa);
     setKabar(
       bisa
-        ? 'Pesannya sudah disalin. Tempel di chat Nasywa.'
+        ? `${sebutan} sudah disalin. Tempel di chat ${dia}.`
         : 'Belum bisa disalin. Tekan lama tautannya, lalu salin.',
     );
   };
@@ -130,7 +133,7 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
   const kirim = async () => {
     const hasil = 'share' in navigator ? await bagikanTeks(lengkap) : 'gagal';
     if (hasil === 'terkirim') onSelesai();
-    if (hasil === 'gagal') await salinPesan();
+    if (hasil === 'gagal') await salinIsi(lengkap, 'Pesannya');
   };
 
   return (
@@ -144,9 +147,9 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
           <button
             type="button"
             className="salin"
-            aria-label="Salin undangan"
+            aria-label="Salin tautan"
             onClick={() => {
-              void salinPesan();
+              void salinIsi(alamat, 'Tautannya');
             }}
           >
             {tersalin ? <IkonCentang /> : <IkonSalin />}
@@ -164,7 +167,7 @@ function KirimTautan({ alamat, onSelesai }: PropsTautan) {
             void kirim();
           }}
         >
-          Kirim ke Nasywa
+          Kirim ke {dia}
         </button>
         <div className="sebaris">
           <button

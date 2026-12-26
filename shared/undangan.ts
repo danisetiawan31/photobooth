@@ -8,7 +8,8 @@ export const BATAS_UKURAN = 3_000_000;
 export const PANJANG_KODE = 8;
 
 export const FOTO_DANI = ['dani-1', 'dani-2', 'dani-3', 'dani-4'] as const;
-export const SEMUA_BERKAS = [...FOTO_DANI, 'hasil'] as const;
+/** `nama` berisi tulisan, sisanya gambar. */
+export const SEMUA_BERKAS = ['nama', ...FOTO_DANI, 'hasil'] as const;
 export type Berkas = (typeof SEMUA_BERKAS)[number];
 
 export function bacaBerkas(teks: string | null): Berkas | null {

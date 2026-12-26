@@ -3,10 +3,10 @@ import type { Gudang } from './gudang.js';
 
 /** Vercel Blob tertutup: berkasnya hanya bisa dibuka lewat server ini. */
 export const gudangBlob: Gudang = {
-  async simpan(nama, data, hari) {
+  async simpan(nama, data, jenis, hari) {
     await put(nama, Buffer.from(data), {
       access: 'private',
-      contentType: 'image/jpeg',
+      contentType: jenis,
       addRandomSuffix: false,
       allowOverwrite: true,
       ttlDays: hari,

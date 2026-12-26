@@ -1,5 +1,6 @@
 import { type EmpatKanvas } from '../cetak/bahan';
 import { jadiJpeg, jadiKanvas } from '../simpanan/kanvas';
+import { bacaNama } from '../../shared/nama';
 import {
   ALAMAT_API,
   type Berkas,
@@ -99,12 +100,35 @@ async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   return gambar;
 }
 
+/** Nama yang sudah diketahui, supaya layarnya tidak berkedip saat berpindah. */
+const namaDikenal = new Map<string, string>();
+
+export const namaUndangan = (id: string): string | null => namaDikenal.get(id) ?? null;
+
+/** Null bila undangannya dibuat tanpa nama. */
+export async function ambilNama(id: string): Promise<string | null> {
+  let nama: string | null;
+  try {
+    nama = bacaNama(await (await ambil(id, 'nama')).text());
+  } catch (sebab) {
+    if (!(sebab instanceof GagalKirim) || sebab.sebab !== 'habis') throw sebab;
+    nama = null;
+  }
+  if (nama !== null) namaDikenal.set(id, nama);
+  return nama;
+}
+
 export async function kirimFotoDani(
   id: string,
   kode: string,
+  nama: string | null,
   foto: EmpatKanvas,
   onMaju: (nomor: number) => void,
 ): Promise<void> {
+  if (nama !== null) {
+    await minta('?berkas=nama', { method: 'PUT', id, kode, isi: new Blob([nama]) });
+    namaDikenal.set(id, nama);
+  }
   for (const [i, berkas] of FOTO_DANI.entries()) {
     onMaju(i + 1);
     const asal = foto[i];

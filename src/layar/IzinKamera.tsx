@@ -1,6 +1,7 @@
 import type { StatusKamera } from '../kamera/useKamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
-import { type Mode, NASKAH } from '../sesi/naskah';
+import { useNama } from '../nama/nama';
+import { type Mode, naskah } from '../sesi/naskah';
 import { LayarKursi } from './LayarKursi';
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
 
 export function IzinKamera({ jenis, status, onNyalakan, onGantiCara }: Props) {
   const menunggu = status.jenis === 'menyala';
-  const { izin } = NASKAH[jenis];
+  const { izin } = naskah(jenis, useNama());
   const pesan = status.jenis === 'gagal' ? PESAN_MASALAH[status.masalah] : izin;
 
   return (

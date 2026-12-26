@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('halaman terbuka tanpa error dan pas di layar', async ({ page }) => {
+test('halaman terbuka tanpa error dan pas di layar', { tag: '@tampilan' }, async ({ page }) => {
   const masalah: string[] = [];
   page.on('pageerror', (e) => masalah.push(e.message));
   page.on('console', (p) => {

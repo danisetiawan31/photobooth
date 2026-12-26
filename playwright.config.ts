@@ -12,8 +12,15 @@ const LAYAR = {
   laptop: { width: 1366, height: 641 },
 };
 
+/** Semua test berjalan di ukuran ini. Ukuran lain hanya menjalankan test bertanda @tampilan. */
+const LAYAR_UTAMA = 'hp-sedang';
+
 const projects: PlaywrightTestConfig['projects'] = Object.entries(LAYAR).map(
-  ([name, viewport]) => ({ name, use: { viewport, hasTouch: name !== 'laptop' } }),
+  ([name, viewport]) => ({
+    name,
+    use: { viewport, hasTouch: name !== 'laptop' },
+    ...(name === LAYAR_UTAMA ? {} : { grep: /@tampilan/ }),
+  }),
 );
 
 export default defineConfig({

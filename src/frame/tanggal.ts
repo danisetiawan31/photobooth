@@ -74,10 +74,10 @@ export function tahun(tanggal: Date): string {
   return String(urai(tanggal).tahun);
 }
 
-/** Nomor penerbangan dari tanggal dan bulan, misalnya 14 Februari menjadi "DN 1402". */
-export function nomorPenerbangan(tanggal: Date): string {
+/** Huruf awal kedua nama, lalu tanggal dan bulan. 14 Februari dengan Nasywa: "DN 1402". */
+export function nomorPenerbangan(tanggal: Date, nama: string): string {
   const { dd, mm } = urai(tanggal);
-  return `DN ${dd}${mm}`;
+  return `D${nama.charAt(0)} ${dd}${mm}`;
 }
 
 /** Waktu lagu di pemutar musik: 25 Desember 2026 menjadi "25:12" dan "20:26". */
@@ -87,9 +87,9 @@ export function waktuLagu(tanggal: Date): readonly [string, string] {
 }
 
 /** Kode di bawah barcode tiket konser: "D A N I 2 5 1 2 2 0 2 6 N A S Y W A" */
-export function kodeTiket(tanggal: Date): string {
+export function kodeTiket(tanggal: Date, nama: string): string {
   const { dd, mm, tahun } = urai(tanggal);
-  return Array.from(`DANI${dd}${mm}${tahun}NASYWA`).join(' ');
+  return Array.from(`DANI${dd}${mm}${tahun}${nama.toUpperCase().replaceAll(' ', '')}`).join(' ');
 }
 
 /** Tanggal di layar kamera digital: "'26 12 25" */

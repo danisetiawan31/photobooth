@@ -1,13 +1,14 @@
 import {
   type Frame,
+  type Isian,
   LEBAR_CETAK,
   type LetakFoto,
   type Matriks,
+  type TeksFrame,
   TINGGI_CETAK,
 } from '../frame/frame';
 import { potongTengah, SKALA_GARIS } from '../frame/potong';
 import { jadiJpeg } from '../simpanan/kanvas';
-import type { TeksFrame } from '../frame/frame';
 import { type Bahan, bagianFoto } from './bahan';
 import { garisDigital } from './digital';
 import { hitamPutihHangat } from './nada';
@@ -40,10 +41,8 @@ function ambilGambar(alamat: string): Promise<HTMLImageElement> {
   return baru;
 }
 
-async function muatHuruf(frame: Frame, tanggal: Date): Promise<void> {
-  const muatan = await Promise.all(
-    frame.teks(tanggal).map((t) => document.fonts.load(t.letak.huruf, t.isi)),
-  );
+async function muatHuruf(teks: readonly TeksFrame[]): Promise<void> {
+  const muatan = await Promise.all(teks.map((t) => document.fonts.load(t.letak.huruf, t.isi)));
   if (muatan.some((m) => m.length === 0)) throw new Error('Huruf frame gagal dimuat');
 }
 
@@ -52,12 +51,14 @@ export type UkuranFrame = 'penuh' | 'kecil';
 /** Dipanggil lebih awal supaya mencetak tidak perlu menunggu unduhan. */
 export async function siapkanFrame(
   frame: Frame,
-  tanggal: Date,
+  isian: Isian,
   ukuran: UkuranFrame = 'penuh',
 ): Promise<HTMLImageElement> {
+  const teks = frame.teks(isian);
   const [gambar] = await Promise.all([
     ambilGambar(ukuran === 'penuh' ? frame.gambar : frame.kecil),
-    muatHuruf(frame, tanggal),
+    muatHuruf(teks),
+    ...teks.flatMap((t) => (t.hiasan ? [ambilGambar(t.hiasan.gambar)] : [])),
   ]);
   return gambar;
 }
@@ -110,8 +111,13 @@ function gambarPemisah(c: Konteks, { w, h, m }: LetakFoto, skala: number): void 
   c.fillRect((w - tebal) / 2, -tebal, tebal, h + 2 * tebal);
 }
 
-function gambarTeks(c: Konteks, { isi, letak }: TeksFrame, skala: number): void {
-  const { rata, lebar, dasar, jarak, huruf, warna, m } = letak;
+function gambarTeks(
+  c: Konteks,
+  { isi, letak, hiasan }: TeksFrame,
+  gambar: HTMLImageElement | undefined,
+  skala: number,
+): void {
+  const { rata, lebar, dasar, jarak, huruf, warna, garis, m } = letak;
   pasang(c, m, skala);
   c.font = huruf;
   c.fillStyle = warna;
@@ -122,16 +128,25 @@ function gambarTeks(c: Konteks, { isi, letak }: TeksFrame, skala: number): void 
   const panjang = potongan.map((s) => c.measureText(s).width + jarak);
   const total = panjang.reduce((a, b) => a + b, 0);
   // Tulisan di tengah diberi ruang di kiri dan kanannya supaya tidak menempel ke tepi.
-  const muat = rata === 'tengah' ? lebar * 0.9 : lebar;
+  const muat = letak.muat ?? (rata === 'tengah' ? lebar * 0.9 : lebar);
   const kecilkan = Math.min(1, muat / total);
   const sisa = lebar - total * kecilkan;
   c.translate(rata === 'kiri' ? 0 : rata === 'tengah' ? sisa / 2 : sisa, dasar);
   c.scale(kecilkan, kecilkan);
+  if (garis !== undefined) {
+    c.strokeStyle = warna;
+    c.lineWidth = garis;
+  }
   let x = 0;
   potongan.forEach((s, i) => {
     c.fillText(s, x, 0);
+    if (garis !== undefined) c.strokeText(s, x, 0);
     x += panjang[i] ?? 0;
   });
+  if (hiasan && gambar) {
+    c.scale(1 / kecilkan, 1 / kecilkan);
+    c.drawImage(gambar, total * kecilkan + hiasan.x, hiasan.y, hiasan.w, hiasan.h);
+  }
 }
 
 function gambarDigital(c: Konteks, teks: string, m: Matriks, skala: number): void {
@@ -150,15 +165,21 @@ function gambarDigital(c: Konteks, teks: string, m: Matriks, skala: number): voi
   c.stroke();
 }
 
-/** Menggambar foto, frame, dan tanggal memenuhi `kanvas`. */
+/** Menggambar foto, frame, nama, dan tanggal memenuhi `kanvas`. */
 export async function gambarFrame(
   kanvas: HTMLCanvasElement,
   bahan: Bahan,
   frame: Frame,
-  tanggal: Date,
+  isian: Isian,
   ukuran: UkuranFrame,
 ): Promise<void> {
-  const gambar = await siapkanFrame(frame, tanggal, ukuran);
+  const gambar = await siapkanFrame(frame, isian, ukuran);
+  // Semua dimuat lebih dulu, supaya menggambarnya tidak terputus di tengah.
+  const teks = await Promise.all(
+    frame.teks(isian).map(async (t) => {
+      return { ...t, gambar: t.hiasan && (await ambilGambar(t.hiasan.gambar)) };
+    }),
+  );
   const c = konteks(kanvas);
   const skala = kanvas.width / LEBAR_CETAK;
   for (const letak of frame.foto) {
@@ -170,14 +191,14 @@ export async function gambarFrame(
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
-  for (const t of frame.teks(tanggal)) gambarTeks(c, t, skala);
-  if (frame.digital) gambarDigital(c, frame.digital.isi(tanggal), frame.digital.m, skala);
+  for (const { gambar: hiasan, ...t } of teks) gambarTeks(c, t, hiasan, skala);
+  if (frame.digital) gambarDigital(c, frame.digital.isi(isian.tanggal), frame.digital.m, skala);
 }
 
-export async function cetak(bahan: Bahan, frame: Frame, tanggal: Date): Promise<Blob> {
+export async function cetak(bahan: Bahan, frame: Frame, isian: Isian): Promise<Blob> {
   const kanvas = document.createElement('canvas');
   kanvas.width = LEBAR_CETAK;
   kanvas.height = TINGGI_CETAK;
-  await gambarFrame(kanvas, bahan, frame, tanggal, 'penuh');
+  await gambarFrame(kanvas, bahan, frame, isian, 'penuh');
   return jadiJpeg(kanvas, 0.92);
 }

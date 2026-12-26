@@ -139,3 +139,26 @@ describe('id undangan', () => {
     expect(new Set(banyak).size).toBe(500);
   });
 });
+
+describe('nama tamu', () => {
+  it('dikirim Dani, dibaca tamunya, dan ikut terhapus', async () => {
+    const id = await undang();
+    expect((await minta('GET', '?berkas=nama', { id })).status).toBe(404);
+    const kirim = await minta('PUT', '?berkas=nama', { id, kode: KODE, isi: ' élise ' });
+    expect(kirim.status).toBe(204);
+    const nama = await minta('GET', '?berkas=nama', { id });
+    expect(nama.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(await nama.text()).toBe('Élise');
+    await minta('DELETE', '', { id, kode: KODE });
+    expect((await minta('GET', '?berkas=nama', { id })).status).toBe(404);
+  });
+
+  it('hanya bisa ditulis dengan kode, dan harus berupa nama', async () => {
+    const id = await undang();
+    expect((await minta('PUT', '?berkas=nama', { id, isi: 'Rani' })).status).toBe(401);
+    for (const isi of ['<script>', 'Namanya terlalu panjang', '123', jpeg(1)]) {
+      expect((await minta('PUT', '?berkas=nama', { id, kode: KODE, isi })).status).toBe(415);
+    }
+    expect((await minta('GET', '?berkas=nama', { id })).status).toBe(404);
+  });
+});

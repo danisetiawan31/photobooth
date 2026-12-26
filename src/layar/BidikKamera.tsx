@@ -5,7 +5,8 @@ import { SKALA_GARIS } from '../frame/potong';
 import { ambilFoto } from '../kamera/kamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
 import type { StatusKamera } from '../kamera/useKamera';
-import { type Mode, NASKAH } from '../sesi/naskah';
+import { useNama } from '../nama/nama';
+import { type Mode, naskah } from '../sesi/naskah';
 import { JUMLAH_FOTO, NOMOR_POSE } from '../sesi/pose';
 import type { Aksi, Sesi } from '../sesi/sesi';
 import { GambarFoto } from './GambarFoto';
@@ -45,7 +46,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
   const [rasioKamera, setRasioKamera] = useState(3 / 4);
   const fotoIni = sesi.foto[pose];
   const seorang = mode.jenis !== 'bareng';
-  const naskah = NASKAH[mode.jenis];
+  const kata = naskah(mode.jenis, useNama());
 
   useEffect(() => {
     const v = video.current;
@@ -134,7 +135,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
           <i />
           <i />
           {fase.jenis === 'siap' && status.jenis !== 'gagal' && (
-            <p className="saran">{siap ? naskah.garis : 'Menyiapkan kamera'}</p>
+            <p className="saran">{siap ? kata.garis : 'Menyiapkan kamera'}</p>
           )}
         </div>
       )}
@@ -147,8 +148,8 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
         <small>
           Pose {pose + 1} dari {JUMLAH_FOTO}
         </small>
-        <h1>{naskah.pose[pose].judul}</h1>
-        <p>{naskah.pose[pose].petunjuk}</p>
+        <h1>{kata.pose[pose].judul}</h1>
+        <p>{kata.pose[pose].petunjuk}</p>
       </header>
 
       <div className={seorang ? 'bidik dua' : 'bidik'}>

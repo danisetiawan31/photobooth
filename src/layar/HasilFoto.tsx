@@ -8,6 +8,7 @@ import {
   unduh,
 } from '../bagikan/bagikan';
 import { pesanGalat } from '../jauhan/kiriman';
+import { sebutKamu, useNama } from '../nama/nama';
 import type { Hasil } from './hasil';
 import { Yakin } from './Yakin';
 
@@ -49,6 +50,7 @@ const layarSentuh = () => matchMedia('(pointer: coarse)').matches;
 export function HasilFoto(props: Props) {
   const { hasil, langsung, tersimpan, onTersimpan, onGantiFrame, akhir, untukDani } = props;
   const { galat = null } = props;
+  const berdua = `Foto Dani dan ${sebutKamu(useNama())}`;
   const [mencetak, setMencetak] = useState(() => !langsung && !tenang());
   const [pesan, setPesan] = useState<string | null>(null);
   const [penuh, setPenuh] = useState(false);
@@ -119,11 +121,7 @@ export function HasilFoto(props: Props) {
       <div className="keluar">
         <img
           src={hasil.alamat}
-          alt={
-            hasil.namaFrame === null
-              ? 'Foto Dani dan Nasywa'
-              : `Foto Dani dan Nasywa di frame ${hasil.namaFrame}`
-          }
+          alt={hasil.namaFrame === null ? berdua : `${berdua} di frame ${hasil.namaFrame}`}
           className={mencetak ? 'kertas sibuk' : 'kertas'}
           onAnimationEnd={() => {
             setMencetak(false);

@@ -5,7 +5,7 @@ export interface Isi {
 
 /** Tempat menyimpan foto. Dibuat terpisah supaya server bisa diuji tanpa Vercel. */
 export interface Gudang {
-  simpan(nama: string, data: Uint8Array<ArrayBuffer>, hari: number): Promise<void>;
+  simpan(nama: string, data: Uint8Array<ArrayBuffer>, jenis: string, hari: number): Promise<void>;
   baca(nama: string): Promise<Isi | null>;
   /** Kapan berkas diunggah, atau null bila tidak ada. */
   cek(nama: string): Promise<Date | null>;

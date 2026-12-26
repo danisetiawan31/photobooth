@@ -1,0 +1,8 @@
+/* Archivo (SIL Open Font License 1.1), huruf besar saja. Dibuat oleh desain/huruf_lebar.py. */
+@font-face {
+  font-family: 'Archivo Lebar';
+  src: url('./archivo-lebar.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}

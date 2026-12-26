@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { namaBerkas } from '../bagikan/bagikan';
 import type { Bahan } from '../cetak/bahan';
 import { cetak } from '../cetak/cetak';
-import { FRAME } from '../frame/daftar';
-import type { Frame } from '../frame/frame';
+import type { Frame, Isian } from '../frame/frame';
 import { usePeringatan } from '../sesi/usePeringatan';
 import type { Simpanan } from '../simpanan/simpanan';
 import { buatHasil, type Hasil } from './hasil';
@@ -19,7 +18,8 @@ export interface KirimanDani {
 interface Props {
   readonly bahan: Bahan;
   readonly frame: Frame;
-  readonly tanggal: Date;
+  readonly semua: readonly Frame[];
+  readonly isian: Isian;
   readonly simpanan: Simpanan;
   readonly onFrame: (frame: Frame) => void;
   /** Gambar pertama sudah jadi, jadi kamera boleh dimatikan. */
@@ -32,14 +32,14 @@ interface Props {
 
 /** Memilih frame, mencetak, lalu menyimpan atau mengirim hasilnya. */
 export function CetakFoto(props: Props) {
-  const { bahan, frame, tanggal, simpanan, onFrame, onJadi, onKembali, onFotoLagi } = props;
+  const { bahan, semua, frame, isian, simpanan, onFrame, onJadi, onKembali, onFotoLagi } = props;
   const { keDani } = props;
   const { awal, catat, simpanHasil, aman } = simpanan;
   const [cetakan, setCetakan] = useState<'diam' | 'mencetak' | 'gagal'>('diam');
   // Hasil dari sebelum halaman dimuat ulang. Hanya berlaku untuk layar pertama yang dibuka.
   const [pulih] = useState(() =>
     awal.catatan.langkah === 'hasil' && awal.hasil
-      ? buatHasil(awal.hasil, namaBerkas(new Date()), tanggal, frame.nama)
+      ? buatHasil(awal.hasil, namaBerkas(new Date()), isian.tanggal, frame.nama)
       : null,
   );
   const [hasil, setHasil] = useState<Hasil | null>(pulih);
@@ -57,8 +57,8 @@ export function CetakFoto(props: Props) {
   const cetakFoto = async () => {
     setCetakan('mencetak');
     try {
-      const gambar = await cetak(bahan, frame, tanggal);
-      setHasil(buatHasil(gambar, namaBerkas(new Date()), tanggal, frame.nama));
+      const gambar = await cetak(bahan, frame, isian);
+      setHasil(buatHasil(gambar, namaBerkas(new Date()), isian.tanggal, frame.nama));
       simpanHasil(gambar);
       catat({ langkah: 'hasil', tersimpan: false, terkirim: false });
       setCetakan('diam');
@@ -107,10 +107,10 @@ export function CetakFoto(props: Props) {
   }
   return (
     <PilihFrame
-      semua={FRAME}
+      semua={semua}
       pilihan={frame}
       bahan={bahan}
-      tanggal={tanggal}
+      isian={isian}
       gagal={cetakan === 'gagal'}
       mencetak={cetakan === 'mencetak'}
       onPilih={(pilihan) => {

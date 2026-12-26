@@ -17,6 +17,10 @@ export interface LetakTeks {
   readonly rata: 'kiri' | 'tengah' | 'kanan';
   /** Lebar tempat tulisan. Tulisan yang lebih panjang dikecilkan. */
   readonly lebar: number;
+  /** Batas lebar tulisan bila lebih sempit atau lebih lega dari biasanya. */
+  readonly muat?: number;
+  /** Tebal garis tepi huruf. */
+  readonly garis?: number;
   /** Garis dasar huruf, bukan titik tengahnya. */
   readonly dasar: number;
   readonly jarak: number;
@@ -28,11 +32,27 @@ export interface LetakTeks {
 export interface LetakFrame {
   readonly foto: readonly LetakFoto[];
   readonly teks: Readonly<Record<string, readonly LetakTeks[]>>;
+  readonly hati?: LetakHiasan;
+}
+
+/** Letak hiasan dihitung dari ujung kanan tulisan, di garis dasarnya. */
+export interface LetakHiasan extends Ukuran {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Yang ditulis web di atas gambar frame. */
+export interface Isian {
+  readonly tanggal: Date;
+  /** Nama tamu, atau penggantinya bila belum diatur. */
+  readonly nama: string;
 }
 
 export interface TeksFrame {
   readonly isi: string;
   readonly letak: LetakTeks;
+  /** Hiasan yang ikut bergeser mengikuti panjang tulisan. */
+  readonly hiasan?: LetakHiasan & { readonly gambar: string };
 }
 
 export type JenisFrame = 'keren' | 'musik' | 'lucu';
@@ -47,10 +67,12 @@ export interface Frame {
   /** Gambar yang sama berukuran 360x640 untuk layar pilih frame. */
   readonly kecil: string;
   readonly foto: readonly LetakFoto[];
-  readonly teks: (tanggal: Date) => readonly TeksFrame[];
+  readonly teks: (isian: Isian) => readonly TeksFrame[];
   /** Tanggal berupa angka digital seperti di layar kamera lama. */
   readonly digital?: { readonly isi: (tanggal: Date) => string; readonly m: Matriks };
   readonly hitamPutih?: boolean;
+  /** Namanya bagian dari gambar, jadi hanya tampil untuk nama itu. */
+  readonly hanya?: string;
   /** Desainnya sudah punya pemisah di tengah foto, misalnya kusen jendela. */
   readonly berpemisah?: boolean;
 }

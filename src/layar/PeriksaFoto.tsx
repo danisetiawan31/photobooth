@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { EmpatKanvas } from '../cetak/bahan';
-import { type Mode, NASKAH } from '../sesi/naskah';
+import { useNama } from '../nama/nama';
+import { type Mode, naskah } from '../sesi/naskah';
 import { NOMOR_POSE, type NomorPose } from '../sesi/pose';
 import { FotoJadi } from './Pasangan';
 import { Yakin } from './Yakin';
@@ -15,7 +16,7 @@ interface Props {
 
 export function PeriksaFoto({ mode, foto, onUlangi, onUlangSemua, onLanjut }: Props) {
   const [yakin, setYakin] = useState(false);
-  const { judul, lembar, lanjut } = NASKAH[mode.jenis].periksa;
+  const { judul, lembar, lanjut } = naskah(mode.jenis, useNama()).periksa;
 
   return (
     <main className="periksa">

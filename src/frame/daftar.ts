@@ -18,6 +18,8 @@ import malam from './gambar/malam.webp';
 import malamKecil from './gambar/malam-kecil.webp';
 import digicam from './gambar/digicam.webp';
 import digicamKecil from './gambar/digicam-kecil.webp';
+import pemutarHati from './gambar/pemutar-hati.webp';
+import { singkatan } from '../nama/nama';
 import type { Frame, LetakTeks, TeksFrame } from './frame';
 import { LETAK } from './letak';
 import {
@@ -34,6 +36,8 @@ import {
 const isi = (letak: readonly LetakTeks[], teks: string): TeksFrame[] =>
   letak.map((l) => ({ isi: teks, letak: l }));
 
+const berdua = (nama: string) => `Dani & ${nama}`;
+
 export const FRAME = [
   {
     id: 'teater',
@@ -43,7 +47,8 @@ export const FRAME = [
     gambar: teater,
     kecil: teaterKecil,
     foto: LETAK.teater.foto,
-    teks: (t) => [
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.teater.teks.nama, nama),
       ...isi(LETAK.teater.teks.hari, hariTanggal(t)),
       ...isi(LETAK.teater.teks.tahun, tahun(t)),
     ],
@@ -56,8 +61,11 @@ export const FRAME = [
     gambar: boarding,
     kecil: boardingKecil,
     foto: LETAK.boarding.foto,
-    teks: (t) => [
-      ...isi(LETAK.boarding.teks.nomor, nomorPenerbangan(t)),
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.boarding.teks.singkatan, singkatan(nama)),
+      ...isi(LETAK.boarding.teks.tujuan, `to ${nama}`),
+      ...isi(LETAK.boarding.teks.nama, berdua(nama)),
+      ...isi(LETAK.boarding.teks.nomor, nomorPenerbangan(t, nama)),
       ...isi(LETAK.boarding.teks.tanggal, tanggalPendek(t)),
     ],
   },
@@ -69,7 +77,10 @@ export const FRAME = [
     gambar: struk,
     kecil: strukKecil,
     foto: LETAK.struk.foto,
-    teks: (t) => isi(LETAK.struk.teks.tanggal, tanggalPanjang(t).toUpperCase()),
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.struk.teks.nama, `for ${nama}`),
+      ...isi(LETAK.struk.teks.tanggal, tanggalPanjang(t).toUpperCase()),
+    ],
     hitamPutih: true,
   },
   {
@@ -80,9 +91,11 @@ export const FRAME = [
     gambar: pemutar,
     kecil: pemutarKecil,
     foto: LETAK.pemutar.foto,
-    teks: (t) => {
+    teks: ({ tanggal: t, nama }) => {
       const [kiri, kanan] = waktuLagu(t);
+      const hiasan = { gambar: pemutarHati, ...LETAK.pemutar.hati };
       return [
+        ...isi(LETAK.pemutar.teks.nama, berdua(nama)).map((n) => ({ ...n, hiasan })),
         ...isi(LETAK.pemutar.teks.tanggal, `now playing, ${tanggalPanjang(t)}`),
         ...isi(LETAK.pemutar.teks.kiri, kiri),
         ...isi(LETAK.pemutar.teks.kanan, kanan),
@@ -97,7 +110,8 @@ export const FRAME = [
     gambar: melodi,
     kecil: melodiKecil,
     foto: LETAK.melodi.foto,
-    teks: (t) => isi(LETAK.melodi.teks.tanggal, tanggalPanjang(t)),
+    teks: ({ tanggal: t }) => isi(LETAK.melodi.teks.tanggal, tanggalPanjang(t)),
+    hanya: 'Nasywa',
   },
   {
     id: 'konser',
@@ -107,9 +121,10 @@ export const FRAME = [
     gambar: konser,
     kecil: konserKecil,
     foto: LETAK.konser.foto,
-    teks: (t) => [
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.konser.teks.nama, berdua(nama).toUpperCase()),
       ...isi(LETAK.konser.teks.tanggal, tanggalPendek(t).toUpperCase()),
-      ...isi(LETAK.konser.teks.kode, kodeTiket(t)),
+      ...isi(LETAK.konser.teks.kode, kodeTiket(t, nama)),
     ],
   },
   {
@@ -121,7 +136,10 @@ export const FRAME = [
     kecil: kebunKecil,
     foto: LETAK.kebun.foto,
     berpemisah: true,
-    teks: (t) => isi(LETAK.kebun.teks.tanggal, tanggalPanjang(t)),
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.kebun.teks.nama, berdua(nama)),
+      ...isi(LETAK.kebun.teks.tanggal, tanggalPanjang(t)),
+    ],
   },
   {
     id: 'panda',
@@ -131,7 +149,10 @@ export const FRAME = [
     gambar: panda,
     kecil: pandaKecil,
     foto: LETAK.panda.foto,
-    teks: (t) => isi(LETAK.panda.teks.tanggal, tanggalPendek(t)),
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.panda.teks.nama, berdua(nama)),
+      ...isi(LETAK.panda.teks.tanggal, tanggalPendek(t)),
+    ],
   },
   {
     id: 'malam',
@@ -141,7 +162,10 @@ export const FRAME = [
     gambar: malam,
     kecil: malamKecil,
     foto: LETAK.malam.foto,
-    teks: (t) => isi(LETAK.malam.teks.tanggal, tanggalPanjang(t)),
+    teks: ({ tanggal: t, nama }) => [
+      ...isi(LETAK.malam.teks.nama, berdua(nama)),
+      ...isi(LETAK.malam.teks.tanggal, tanggalPanjang(t)),
+    ],
   },
   {
     id: 'digicam',
@@ -152,9 +176,14 @@ export const FRAME = [
     kecil: digicamKecil,
     foto: LETAK.digicam.foto,
     teks: () => [],
+    hanya: 'Nasywa',
     digital: { isi: tanggalKamera, m: [1.02, 0, -0.12524, 1.02, 752, 870] },
   },
 ] as const satisfies readonly Frame[];
+
+/** Frame yang bisa dipakai untuk satu nama. Yang tidak cocok tidak ditampilkan sama sekali. */
+export const frameUntuk = (nama: string): readonly Frame[] =>
+  FRAME.filter((f: Frame) => f.hanya === undefined || f.hanya === nama);
 
 const KOTAK = FRAME.flatMap((f: Frame) => f.foto);
 const RASIO = KOTAK.map((k) => k.w / k.h);

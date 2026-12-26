@@ -1,7 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { type Bahan, ubahBahan } from '../cetak/bahan';
 import { siapkanFrame } from '../cetak/cetak';
-import type { Frame, JenisFrame } from '../frame/frame';
+import type { Frame, Isian, JenisFrame } from '../frame/frame';
 import { IkonKanan, IkonKiri } from './Ikon';
 import { PratinjauFrame } from './PratinjauFrame';
 
@@ -17,7 +17,7 @@ interface Props {
   readonly semua: readonly Frame[];
   readonly pilihan: Frame;
   readonly bahan: Bahan;
-  readonly tanggal: Date;
+  readonly isian: Isian;
   readonly gagal: boolean;
   readonly mencetak: boolean;
   readonly onPilih: (frame: Frame) => void;
@@ -25,7 +25,7 @@ interface Props {
   readonly onKembali: () => void;
 }
 
-/** Salinan kecil supaya sepuluh pratinjau tidak berat di HP. */
+/** Salinan kecil supaya semua pratinjau tidak berat di HP. */
 function kecilkan(asal: HTMLCanvasElement): HTMLCanvasElement {
   const skala = Math.min(1, 640 / Math.max(asal.width, asal.height));
   const kanvas = document.createElement('canvas');
@@ -40,7 +40,7 @@ function kecilkan(asal: HTMLCanvasElement): HTMLCanvasElement {
 }
 
 export function PilihFrame(props: Props) {
-  const { semua, pilihan, bahan, tanggal, gagal, mencetak, onPilih, onPakai, onKembali } = props;
+  const { semua, pilihan, bahan, isian, gagal, mencetak, onPilih, onPakai, onKembali } = props;
   const [kecil] = useState(() => ubahBahan(bahan, kecilkan));
   const awalGeser = useRef<number | null>(null);
   const baruGeser = useRef(false);
@@ -49,12 +49,12 @@ export function PilihFrame(props: Props) {
   // Gambar penuh frame yang sedang dilihat diunduh lebih dulu, supaya mencetaknya cepat.
   useEffect(() => {
     const jeda = setTimeout(() => {
-      siapkanFrame(pilihan, tanggal).catch(() => undefined);
+      siapkanFrame(pilihan, isian).catch(() => undefined);
     }, JEDA_SIAPKAN);
     return () => {
       clearTimeout(jeda);
     };
-  }, [pilihan, tanggal]);
+  }, [pilihan, isian]);
 
   const pindah = (arah: 1 | -1) => {
     const tujuan = semua[letak + arah];
@@ -131,7 +131,7 @@ export function PilihFrame(props: Props) {
                 baruGeser.current = false;
               }}
             >
-              <PratinjauFrame bahan={kecil} frame={f} tanggal={tanggal} />
+              <PratinjauFrame bahan={kecil} frame={f} isian={isian} />
             </button>
           );
         })}
