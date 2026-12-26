@@ -95,7 +95,7 @@ test('foto bareng tetap di layar yang sama setelah dimuat ulang', async ({ page 
   expect(await sidikGambar(page)).toEqual(sebelum);
   await page.getByRole('button', { name: 'Ganti frame' }).click();
   await judul(page, 'Pilih framenya');
-  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(11);
   expect(keServer).toEqual([]);
 });
 

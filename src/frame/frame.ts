@@ -67,6 +67,8 @@ export interface Frame {
   /** Gambar yang sama berukuran 360x640 untuk layar pilih frame. */
   readonly kecil: string;
   readonly foto: readonly LetakFoto[];
+  /** Dipakai saat foto jauhan bila isi kotaknya berbeda dari foto bareng. */
+  readonly fotoJauhan?: readonly LetakFoto[];
   readonly teks: (isian: Isian) => readonly TeksFrame[];
   /** Tanggal berupa angka digital seperti di layar kamera lama. */
   readonly digital?: { readonly isi: (tanggal: Date) => string; readonly m: Matriks };

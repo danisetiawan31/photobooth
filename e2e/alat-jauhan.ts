@@ -69,7 +69,7 @@ export async function nasywaSampaiHasil(page: Page, frame?: string): Promise<voi
   await empatFoto(page, 'Nah, ini kita');
   await page.getByRole('button', { name: 'Pilih framenya' }).click();
   if (frame !== undefined) {
-    for (let n = 0; n < 10; n++) {
+    for (let n = 0; n < 11; n++) {
       if (await page.getByRole('heading', { name: frame }).isVisible()) break;
       await page.getByRole('button', { name: 'Frame berikutnya' }).click();
     }

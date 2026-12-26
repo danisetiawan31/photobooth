@@ -117,7 +117,7 @@ test('frame gagal dimuat, foto tetap ada dan bisa dicoba lagi', async ({ page })
   await masukKamera(page);
   await sampaiPilih(page);
   // Frame lain tetap bisa dilihat walaupun ada yang gagal.
-  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(8);
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(9);
   await expect(kartuTengah(page)).toContainText('Belum termuat');
   await page.getByRole('button', { name: 'Pakai frame ini' }).click();
   await expect(page.getByRole('alert')).toContainText('Fotonya aman');

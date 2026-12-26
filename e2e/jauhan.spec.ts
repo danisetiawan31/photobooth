@@ -1,6 +1,7 @@
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 import { KODE_TIRUAN } from '../server/tiruan';
 import { buatId } from '../shared/undangan';
+import { LETAK } from '../src/frame/letak';
 import { empatFoto, jadi, jamTiruan, kameraHidup, pilihCara, terlihatUtuh } from './alat';
 import {
   daniMengundang,
@@ -14,6 +15,7 @@ import {
   sidikGambar,
   undanganSiap,
 } from './alat-jauhan';
+import { FRAME } from './daftar-frame';
 
 const potret = (page: Page, info: TestInfo, nama: string) =>
   page.screenshot({ path: `test-results/layar/${info.project.name}-${nama}.png` });
@@ -104,7 +106,7 @@ test(
     await empatFoto(nasywa, 'Nah, ini kita');
     await potret(nasywa, info, 'n4-periksa');
     await nasywa.getByRole('button', { name: 'Pilih framenya' }).click();
-    await expect(nasywa.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
+    await expect(nasywa.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(11);
     await nasywa.waitForTimeout(600);
     await potret(nasywa, info, 'n5-pilih');
     await nasywa.getByRole('button', { name: 'Pakai frame ini' }).click();
@@ -158,48 +160,68 @@ test(
   },
 );
 
-test('Dani selalu di kiri dan Nasywa di kanan', async ({ page, browser }) => {
+/** Pemilik tiap kotak. `DN` berarti kotaknya dibagi dua, Dani di kiri dan Nasywa di kanan. */
+const PEMILIK = {
+  teater: 'D D D D N N N N',
+  boarding: 'D N D N',
+  struk: 'DN D N N',
+  laba: 'D N D N',
+  pemutar: 'DN N D N',
+  melodi: 'D N D N',
+  konser: 'DN D DN N',
+  kebun: 'DN DN DN DN',
+  panda: 'DN DN DN DN',
+  malam: 'DN DN DN DN',
+  digicam: 'DN N D N',
+} as const satisfies Record<keyof typeof LETAK, string>;
+
+test('setiap kotak frame berisi foto orang yang tepat', async ({ page, browser }) => {
+  test.slow();
   await kameraWarna(page, '#e01010');
   const alamat = await daniMengundang(page);
   const nasywa = await (await browser.newContext()).newPage();
+  await nasywa.emulateMedia({ reducedMotion: 'reduce' });
   await kameraWarna(nasywa, '#1010e0');
   await jamTiruan(nasywa);
   await nasywa.goto(alamat);
   await nasywa.getByRole('button', { name: 'Duduk di sini' }).click();
-  await nasywaSampaiHasil(nasywa, 'Boarding pass');
-  const warna = () =>
-    nasywa.getByRole('img', { name: /^Foto Dani dan Nasywa/ }).evaluate((g: HTMLImageElement) => {
-      const kanvas = document.createElement('canvas');
-      kanvas.width = g.naturalWidth;
-      kanvas.height = g.naturalHeight;
-      const c = kanvas.getContext('2d');
-      if (!c) return null;
-      c.drawImage(g, 0, 0);
-      const { data, width } = c.getImageData(0, 0, kanvas.width, kanvas.height);
-      const merah = { jumlah: 0, x: 0 };
-      const biru = { jumlah: 0, x: 0 };
-      for (let i = 0; i < data.length; i += 4) {
-        const [r = 0, h = 0, b = 0] = data.subarray(i, i + 3);
-        const x = (i / 4) % width;
-        const milik =
-          r > 180 && h < 60 && b < 60 ? merah : b > 180 && r < 60 && h < 60 ? biru : null;
-        if (!milik) continue;
-        milik.jumlah += 1;
-        milik.x += x;
-      }
-      return {
-        banding: merah.jumlah / biru.jumlah,
-        jumlah: merah.jumlah,
-        kiri: merah.x / merah.jumlah,
-        kanan: biru.x / biru.jumlah,
-      };
-    });
-  const hasil = await warna();
-  if (!hasil) throw new Error('Gambar tidak terbaca');
-  expect(hasil.jumlah).toBeGreaterThan(100_000);
-  expect(hasil.banding).toBeGreaterThan(0.9);
-  expect(hasil.banding).toBeLessThan(1.1);
-  expect(hasil.kanan - hasil.kiri).toBeGreaterThan(100);
+  await nasywaSampaiHasil(nasywa);
+  for (const [i, [id, nama]] of FRAME.entries()) {
+    if (i > 0) {
+      await nasywa.getByRole('button', { name: 'Ganti frame' }).click();
+      await nasywa.getByRole('button', { name: 'Frame berikutnya' }).click();
+      await expect(nasywa.getByRole('heading', { name: nama })).toBeVisible();
+      await nasywa.getByRole('button', { name: 'Pakai frame ini' }).click();
+      await jadi(nasywa);
+    }
+    // Dua titik di atas tiap kotak: seperempat dari kiri dan seperempat dari kanan.
+    const titik = LETAK[id].foto.flatMap(({ w, h, m: [a, b, c, d, e, f] }) =>
+      [0.25, 0.75].map((x) => {
+        const [px, py] = [w * x, h * 0.12];
+        return [a * px + c * py + e, b * px + d * py + f] as const;
+      }),
+    );
+    const warna = await nasywa
+      .getByRole('img', { name: /^Foto Dani dan Nasywa/ })
+      .evaluate((g: HTMLImageElement, titik) => {
+        const k = document.createElement('canvas');
+        k.width = g.naturalWidth;
+        k.height = g.naturalHeight;
+        const c = k.getContext('2d');
+        c?.drawImage(g, 0, 0);
+        return titik.map(([x, y]) =>
+          Array.from(c?.getImageData(Math.round(x), Math.round(y), 1, 1).data ?? []).slice(0, 3),
+        );
+      }, titik);
+    // Struk hitam putih, jadi merah dan biru dibedakan dari terangnya.
+    const milik = warna.map(([m = 0, , b = 0]) =>
+      id === 'struk' ? (m > 65 ? 'D' : 'N') : m - b > 60 ? 'D' : b - m > 60 ? 'N' : '?',
+    );
+    const kotak = LETAK[id].foto.map((_, n) =>
+      [...new Set(milik.slice(n * 2, n * 2 + 2))].join(''),
+    );
+    expect(kotak.join(' '), `${nama} ${JSON.stringify(warna)}`).toBe(PEMILIK[id]);
+  }
 });
 
 test('kode salah ditolak, dan kode yang benar diingat', async ({ page }) => {

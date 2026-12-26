@@ -182,7 +182,8 @@ export async function gambarFrame(
   );
   const c = konteks(kanvas);
   const skala = kanvas.width / LEBAR_CETAK;
-  for (const letak of frame.foto) {
+  const kotak = bahan.jenis === 'jauhan' ? (frame.fotoJauhan ?? frame.foto) : frame.foto;
+  for (const letak of kotak) {
     const bagian = bagianFoto(bahan, letak);
     for (const { foto, ...tempat } of bagian) {
       gambarFoto(c, foto, letak, tempat, skala, frame.hitamPutih ?? false);

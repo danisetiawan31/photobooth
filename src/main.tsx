@@ -4,6 +4,7 @@ import '@fontsource/anton/latin-400.css';
 import '@fontsource/archivo/latin-500.css';
 import '@fontsource/archivo/latin-700.css';
 import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/chewy/latin-400.css';
 import '@fontsource/comfortaa/latin-700.css';
 import '@fontsource/fredoka/latin-700.css';

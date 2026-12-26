@@ -1,23 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { LETAK } from '../src/frame/letak';
 import { jadi, jepret, kartuTengah, masukKamera, sampaiHasil, sampaiPilih } from './alat';
-
-const FRAME = [
-  ['teater', 'Tiket teater', 'Keren'],
-  ['boarding', 'Boarding pass', 'Keren'],
-  ['struk', 'Struk', 'Keren'],
-  ['pemutar', 'Pemutar musik', 'Musik'],
-  ['melodi', 'Not balok', 'Musik'],
-  ['konser', 'Tiket konser', 'Musik'],
-  ['kebun', 'Kebun bunga', 'Lucu'],
-  ['panda', 'Cerita panda', 'Lucu'],
-  ['malam', 'Langit malam', 'Lucu'],
-  ['digicam', 'Kamera digital', 'Lucu'],
-] as const;
+import { FRAME } from './daftar-frame';
 
 const hasil = (page: Page) => page.getByRole('img', { name: /^Foto Dani dan Nasywa/ });
 
-test('kesepuluh frame tercetak dengan foto di setiap kotaknya', async ({ page }) => {
+test('semua frame tercetak dengan foto di setiap kotaknya', async ({ page }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await masukKamera(page);

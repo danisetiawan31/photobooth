@@ -87,9 +87,9 @@ test(
       await expect(simpan).toBeDisabled();
     }
     await nama.fill('nasywa');
-    await expect(page.getByText('10 dari 10 frame tampil.')).toBeVisible();
+    await expect(page.getByText('11 dari 11 frame tampil.')).toBeVisible();
     await nama.fill('  rani ');
-    await expect(page.getByText('8 dari 10 frame tampil.')).toBeVisible();
+    await expect(page.getByText('8 dari 11 frame tampil.')).toBeVisible();
     await simpan.click();
     await expect(page.getByText('Sekarang tertulis Dani & Rani.')).toBeVisible();
     await expect(nama).toHaveValue('Rani');
@@ -140,7 +140,7 @@ test('foto bareng dengan nama lain, tetap sama setelah dimuat ulang', async ({ p
   await expect(frameJadi(page)).toHaveCount(8);
   await tanpaNamaTetap(page);
 
-  // Dua frame khusus tidak muncul, tidak pula disebut terkunci.
+  // Frame khusus tidak muncul, tidak pula disebut terkunci.
   const nama: string[] = [];
   for (let n = 0; n < 8; n++) {
     nama.push((await kartuTengah(page).getAttribute('aria-label')) ?? '');

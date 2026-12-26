@@ -63,7 +63,7 @@ test(
     await terlihatUtuh(page, 'Pakai frame ini', 'Kembali ke foto', 'Keren', 'Musik', 'Lucu');
     await terlihatUtuh(page, 'Frame sebelumnya', 'Frame berikutnya');
     await expect(kartuTengah(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(10);
+    await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(11);
     await page.getByRole('button', { name: 'Frame berikutnya' }).click();
     await expect(page.getByRole('heading', { name: 'Boarding pass' })).toBeInViewport({ ratio: 1 });
     await page.waitForTimeout(600);
