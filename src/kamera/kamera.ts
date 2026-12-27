@@ -61,7 +61,7 @@ export async function sambungLagi(bentuk: BentukKamera, sisa = 3): Promise<Media
 }
 
 /** Sisi terpanjang foto. Cukup tajam untuk semua frame dan tetap ringan di HP. */
-const SISI_TERPANJANG = 1600;
+const SISI_TERPANJANG = 1920;
 
 /**
  * Mengambil area bidik seperti yang terlihat di layar, termasuk pantulan cerminnya.

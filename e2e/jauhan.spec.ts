@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { KODE_TIRUAN } from '../server/tiruan';
 import { buatId } from '../shared/undangan';
+import { SKALA_CETAK } from '../src/frame/frame';
 import { LETAK } from '../src/frame/letak';
 import {
   diSemuaLayar,
@@ -200,7 +201,7 @@ test('dari foto Dani sampai hasilnya diterima lagi', async ({ page, browser }) =
     await tidakBertumpuk(page, '.versi .kepala', '.ruang-hasil img', '.isi-kiriman', '.bawah');
   });
   const ukuran = await sidikGambar(page);
-  expect([ukuran.lebar, ukuran.tinggi]).toEqual([1080, 1920]);
+  expect([ukuran.lebar, ukuran.tinggi]).toEqual([1620, 2880]);
 
   await page.getByRole('button', { name: 'Buat versiku' }).click();
   await page.getByRole('button', { name: 'Frame berikutnya' }).click();
@@ -257,7 +258,7 @@ test('setiap kotak frame berisi foto orang yang tepat', async ({ page: nasywa })
     const titik = LETAK[id].foto.flatMap(({ w, h, m: [a, b, c, d, e, f] }) =>
       [0.25, 0.75].map((x) => {
         const [px, py] = [w * x, h * 0.12];
-        return [a * px + c * py + e, b * px + d * py + f] as const;
+        return [(a * px + c * py + e) * SKALA_CETAK, (b * px + d * py + f) * SKALA_CETAK] as const;
       }),
     );
     const warna = await nasywa

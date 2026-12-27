@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { SKALA_CETAK } from '../src/frame/frame';
 import { LETAK } from '../src/frame/letak';
 import { jadi, jepret, masukKamera, sampaiHasil, sampaiPilih, tombolCetak } from './alat';
 import { FRAME } from './daftar-frame';
@@ -18,7 +19,7 @@ test('semua frame tercetak dengan foto di setiap kotaknya', async ({ page }) => 
     // Titik di seperempat atas kotak foto, tempat kamera tiruan selalu hijau polos.
     const titik = LETAK[id].foto.map(({ w, h, m: [a, b, c, d, e, f] }) => {
       const [x, y] = [w * 0.25, h * 0.12];
-      return [a * x + c * y + e, b * x + d * y + f] as const;
+      return [(a * x + c * y + e) * SKALA_CETAK, (b * x + d * y + f) * SKALA_CETAK] as const;
     });
     const { ukuran, warna } = await hasil(page).evaluate((g: HTMLImageElement, titik) => {
       const k = document.createElement('canvas');
@@ -30,7 +31,7 @@ test('semua frame tercetak dengan foto di setiap kotaknya', async ({ page }) => 
         Array.from(c?.getImageData(Math.round(x), Math.round(y), 1, 1).data ?? []).slice(0, 3);
       return { ukuran: [k.width, k.height], warna: titik.map(ambil) };
     }, titik);
-    expect(ukuran, nama).toEqual([1080, 1920]);
+    expect(ukuran, nama).toEqual([1620, 2880]);
     for (const [m = 0, h = 0, b = 0] of warna) {
       if (id === 'struk') expect(Math.max(m, h, b) - Math.min(m, h, b), nama).toBeLessThan(25);
       else expect(h - Math.max(m, b), `${nama} ${String([m, h, b])}`).toBeGreaterThan(40);

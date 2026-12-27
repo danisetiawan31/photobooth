@@ -85,7 +85,7 @@ export async function periksaKode(kode: string): Promise<void> {
 }
 
 /** Sisi terpanjang foto yang dikirim. Lebih besar daripada kotak foto di frame mana pun. */
-const SISI_KIRIM = 1200;
+const SISI_KIRIM = 1600;
 
 async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   const skala = Math.min(1, SISI_KIRIM / Math.max(foto.width, foto.height));

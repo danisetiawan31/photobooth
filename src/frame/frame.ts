@@ -72,7 +72,7 @@ export interface Frame {
   readonly nama: string;
   readonly rasa: string;
   readonly jenis: JenisFrame;
-  /** Gambar 1080x1920 dengan lubang tembus pandang di tempat foto. */
+  /** Gambar 1620x2880 dengan lubang tembus pandang di tempat foto. */
   readonly gambar: string;
   /** Gambar yang sama berukuran 360x640 untuk layar pilih frame. */
   readonly kecil: string;
@@ -93,5 +93,8 @@ export interface Frame {
   readonly berpemisah?: boolean;
 }
 
+/** Ukuran desain. Semua letak foto dan tulisan dihitung di ukuran ini. */
 export const LEBAR_CETAK = 1080;
 export const TINGGI_CETAK = 1920;
+/** Hasilnya dicetak lebih besar daripada desainnya, supaya detail foto tidak terbuang. */
+export const SKALA_CETAK = 1.5;

@@ -38,7 +38,7 @@ async function tombolKameraRenggang(page: Page): Promise<void> {
   expect(saran.y >= bawah || saran.y + saran.height <= bawah - 4).toBe(true);
 }
 
-test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }) => {
+test('dari buka tirai sampai gambar 1620x2880 tersimpan', async ({ page }) => {
   // Tiap layar diperiksa di semua ukuran, jadi butuh waktu lebih lama daripada test lain.
   test.slow();
   const masalah: string[] = [];
@@ -113,7 +113,7 @@ test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }) => {
   const ukuran = await page
     .getByRole('img', { name: /Boarding pass/ })
     .evaluate((g: HTMLImageElement) => [g.naturalWidth, g.naturalHeight]);
-  expect(ukuran).toEqual([1080, 1920]);
+  expect(ukuran).toEqual([1620, 2880]);
 
   expect(keluar).toEqual([]);
   expect(masalah).toEqual([]);

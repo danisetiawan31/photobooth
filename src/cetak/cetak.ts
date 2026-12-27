@@ -5,6 +5,7 @@ import {
   LEBAR_CETAK,
   type LetakFoto,
   type Matriks,
+  SKALA_CETAK,
   type TeksFrame,
   TINGGI_CETAK,
 } from '../frame/frame';
@@ -218,8 +219,8 @@ export async function cetak(
   isian: Isian,
 ): Promise<Blob> {
   const kanvas = document.createElement('canvas');
-  kanvas.width = LEBAR_CETAK;
-  kanvas.height = TINGGI_CETAK;
+  kanvas.width = LEBAR_CETAK * SKALA_CETAK;
+  kanvas.height = TINGGI_CETAK * SKALA_CETAK;
   await gambarFrame(kanvas, bahan, frame, susunan, isian, 'penuh');
   return jadiJpeg(kanvas, 0.92);
 }

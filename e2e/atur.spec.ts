@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { SKALA_CETAK } from '../src/frame/frame';
 import { LETAK } from '../src/frame/letak';
 import {
   empatFoto,
@@ -30,7 +31,7 @@ async function muatUlang(page: Page): Promise<void> {
 async function isiKotak(page: Page, id: keyof typeof LETAK): Promise<string> {
   const titik = LETAK[id].foto.map(({ w, h, m: [a, b, c, d, e, f] }) => {
     const [x, y] = [w * 0.25, h * 0.2];
-    return [a * x + c * y + e, b * x + d * y + f] as const;
+    return [(a * x + c * y + e) * SKALA_CETAK, (b * x + d * y + f) * SKALA_CETAK] as const;
   });
   return page
     .getByRole('img', { name: /^Foto Dani dan Nasywa/ })
