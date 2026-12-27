@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { diSemuaLayar } from './alat';
 
-test('halaman terbuka tanpa error dan pas di layar', { tag: '@tampilan' }, async ({ page }) => {
+test('halaman terbuka tanpa error dan pas di layar', async ({ page }) => {
   const masalah: string[] = [];
   page.on('pageerror', (e) => masalah.push(e.message));
   page.on('console', (p) => {
@@ -8,12 +9,14 @@ test('halaman terbuka tanpa error dan pas di layar', { tag: '@tampilan' }, async
   });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Photobooth' })).toBeInViewport({ ratio: 1 });
+  await diSemuaLayar(page, '0-dasar', async () => {
+    await expect(page.getByRole('heading', { name: 'Photobooth' })).toBeInViewport({ ratio: 1 });
 
-  const melebar = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-  expect(melebar).toBe(false);
+    const melebar = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(melebar).toBe(false);
+  });
   expect(masalah).toEqual([]);
 });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Susunan } from '../atur/susunan';
 import type { Bahan } from '../cetak/bahan';
 import { gambarFrame } from '../cetak/cetak';
 import type { Frame, Isian } from '../frame/frame';
@@ -6,18 +7,19 @@ import type { Frame, Isian } from '../frame/frame';
 interface Props {
   readonly bahan: Bahan;
   readonly frame: Frame;
+  readonly susunan: Susunan;
   readonly isian: Isian;
 }
 
 /** Foto kalian di dalam satu frame, ukuran kecil. */
-export function PratinjauFrame({ bahan, frame, isian }: Props) {
+export function PratinjauFrame({ bahan, frame, susunan, isian }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [keadaan, setKeadaan] = useState<'memuat' | 'jadi' | 'gagal'>('memuat');
 
   useEffect(() => {
     if (!ref.current) return;
     let batal = false;
-    gambarFrame(ref.current, bahan, frame, isian, 'kecil').then(
+    gambarFrame(ref.current, bahan, frame, susunan, isian, 'kecil').then(
       () => {
         if (!batal) setKeadaan('jadi');
       },
@@ -28,7 +30,7 @@ export function PratinjauFrame({ bahan, frame, isian }: Props) {
     return () => {
       batal = true;
     };
-  }, [bahan, frame, isian]);
+  }, [bahan, frame, susunan, isian]);
 
   return (
     <>

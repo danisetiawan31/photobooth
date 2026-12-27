@@ -4,6 +4,7 @@ export const FRAME = [
   ['boarding', 'Boarding pass', 'Keren'],
   ['struk', 'Struk', 'Keren'],
   ['laba', 'Meja Peter Parker', 'Keren'],
+  ['kota', 'Brand New Day', 'Keren'],
   ['pemutar', 'Pemutar musik', 'Musik'],
   ['melodi', 'Not balok', 'Musik'],
   ['konser', 'Tiket konser', 'Musik'],

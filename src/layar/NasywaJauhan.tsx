@@ -168,7 +168,7 @@ function Berfoto({ id, dani, simpanan }: PropsBerfoto) {
       mode={mode}
       simpanan={simpanan}
       keDani={{
-        kirim: (gambar) => kirimHasil(id, gambar),
+        kirim: (gambar, foto, onMaju) => kirimHasil(id, gambar, foto, onMaju),
         kabar: () =>
           `Kursinya sudah aku isi. Coba lihat, ya.\n${alamatHasil(location.origin, id, new Date())}`,
       }}

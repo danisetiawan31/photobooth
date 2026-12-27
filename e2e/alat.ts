@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { LAYAR, LAYAR_UTAMA } from './layar';
 
 /** Hari yang dipakai di desain, supaya hasilnya bisa dicocokkan. */
 export const NATAL = new Date(2026, 11, 25, 21, 30);
@@ -62,7 +63,7 @@ export async function empatFoto(page: Page, selesai = 'Bagus semua'): Promise<vo
 export async function sampaiHasil(page: Page): Promise<void> {
   await masukKamera(page);
   await sampaiPilih(page);
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await tombolCetak(page).click();
   await jadi(page);
 }
 
@@ -73,11 +74,38 @@ export async function jadi(page: Page): Promise<void> {
 export async function sampaiPilih(page: Page, selesai?: string): Promise<void> {
   await empatFoto(page, selesai);
   await page.getByRole('button', { name: 'Pilih framenya' }).click();
-  await expect(page.getByRole('heading', { name: 'Pilih framenya' })).toBeVisible();
+  await expect(tombolCetak(page)).toBeVisible();
 }
+
+export const tombolCetak = (page: Page) => page.getByRole('button', { name: 'Cetak', exact: true });
+
+/** Satu foto di deretan bawah frame, misalnya "A". */
+export const fotoPilihan = (page: Page, huruf: string) =>
+  page.getByRole('button', { name: new RegExp(`^Foto ${huruf}(,|$)`) });
 
 /** Kartu frame yang sedang berada di tengah. */
 export const kartuTengah = (page: Page) => page.locator('.kartu[aria-current="true"]');
+
+/**
+ * Memeriksa letak satu layar di semua ukuran tanpa mengulang alurnya.
+ * Isi POTRET=1 untuk menyimpan gambarnya di test-results/layar.
+ */
+export async function diSemuaLayar(
+  page: Page,
+  nama: string,
+  periksa: () => Promise<void>,
+): Promise<void> {
+  for (const [ukuran, viewport] of Object.entries(LAYAR)) {
+    await page.setViewportSize(viewport);
+    await test.step(`${nama} di ${ukuran}`, periksa);
+    if (process.env['POTRET'] === undefined) continue;
+    await page.screenshot({
+      path: `test-results/layar/${ukuran}-${nama}.png`,
+      animations: 'disabled',
+    });
+  }
+  await page.setViewportSize(LAYAR_UTAMA);
+}
 
 /** Tombol dan judul harus terlihat utuh tanpa menggulir. */
 export async function terlihatUtuh(page: Page, ...nama: string[]): Promise<void> {

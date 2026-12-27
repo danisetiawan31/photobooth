@@ -427,4 +427,30 @@ export const LETAK = {
       ],
     },
   },
+  kota: {
+    foto: [
+      { pose: 0, w: 848, h: 502.4, m: [0.9434, 0, 0, 0.9434, 140, 424] },
+      { pose: 1, w: 560, h: 424.3, m: [0.6929, 0, 0, 0.6929, 140, 922] },
+      { pose: 2, w: 560, h: 424.3, m: [0.6929, 0, 0, 0.6929, 552, 922] },
+      { pose: 3, w: 848, h: 502.4, m: [0.9434, 0, 0, 0.9434, 140, 1240] },
+    ],
+    teks: {
+      tanggal: [
+        {
+          rata: 'tengah',
+          lebar: 316,
+          bayangan: [
+            { x: 0, y: 0, kabur: 4, warna: 'rgb(255, 181, 46)' },
+            { x: 0, y: 0, kabur: 16, warna: 'rgba(255, 150, 40, 0.85)' },
+            { x: 0, y: 3, kabur: 0, warna: 'rgb(122, 42, 0)' },
+          ],
+          dasar: 47,
+          jarak: 3,
+          huruf: "400 52px Bangers, Impact, 'Arial Black', sans-serif",
+          warna: '#ffe27a',
+          m: [1, 0, 0, 1, 584, 1785],
+        },
+      ],
+    },
+  },
 } as const satisfies Record<string, LetakFrame>;

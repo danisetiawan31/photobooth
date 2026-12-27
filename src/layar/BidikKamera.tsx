@@ -1,10 +1,11 @@
-import { type CSSProperties, type Dispatch, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type Dispatch, useEffect } from 'react';
 import { amanSeorang, rasioSeorang } from '../frame/aman';
 import { RASIO_LEBAR, RASIO_PARUH, RASIO_SEMPIT } from '../frame/daftar';
 import { SKALA_GARIS } from '../frame/potong';
 import { ambilFoto } from '../kamera/kamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
 import type { StatusKamera } from '../kamera/useKamera';
+import { useTayangan } from '../kamera/useTayangan';
 import { useNama } from '../nama/nama';
 import { type Mode, naskah } from '../sesi/naskah';
 import { JUMLAH_FOTO, NOMOR_POSE } from '../sesi/pose';
@@ -14,9 +15,8 @@ import { IkonUlangi, IkonWaktu } from './Ikon';
 import { Berdua, ContohPose, FotoJadi, KursiKosong } from './Pasangan';
 
 const LAMA_LIHAT = 1300;
-const BATAS_TUNGGU = 4000;
 
-const GARIS_BERDUA: CSSProperties = {
+export const GARIS_BERDUA: CSSProperties = {
   '--sempit': RASIO_SEMPIT,
   '--lebar': RASIO_LEBAR,
   '--skala': SKALA_GARIS,
@@ -37,40 +37,12 @@ interface Props {
 }
 
 export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: Props) {
-  const video = useRef<HTMLVideoElement>(null);
+  const { video, siap, rasioKamera, onLoadedData } = useTayangan(status, onMacet);
   const { fase, pose, terakhir } = sesi;
   const aliran = status.jenis === 'hidup' ? status.aliran : null;
-  // Aliran yang gambarnya sudah benar-benar tampil.
-  const [tampil, setTampil] = useState<MediaStream | null>(null);
-  const siap = aliran !== null && tampil === aliran;
-  const [rasioKamera, setRasioKamera] = useState(3 / 4);
   const fotoIni = sesi.foto[pose];
   const seorang = mode.jenis !== 'bareng';
   const kata = naskah(mode.jenis, useNama());
-
-  useEffect(() => {
-    const v = video.current;
-    if (!v) return;
-    v.srcObject = aliran;
-    if (!aliran) return;
-    const putar = () => {
-      // Safari menghentikan video saat aplikasi berpindah.
-      if (document.visibilityState === 'visible') v.play().catch(() => undefined);
-    };
-    putar();
-    document.addEventListener('visibilitychange', putar);
-    return () => {
-      document.removeEventListener('visibilitychange', putar);
-    };
-  }, [aliran]);
-
-  useEffect(() => {
-    if (aliran === null || siap) return;
-    const batas = setTimeout(onMacet, BATAS_TUNGGU);
-    return () => {
-      clearTimeout(batas);
-    };
-  }, [aliran, siap, onMacet]);
 
   useEffect(() => {
     const berhenti = () => {
@@ -104,7 +76,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
     return () => {
       clearTimeout(jeda);
     };
-  }, [fase, kirim, seorang, rasioKamera]);
+  }, [fase, kirim, seorang, rasioKamera, video]);
 
   const menghitung = fase.jenis === 'hitung' || fase.jenis === 'jepret';
 
@@ -116,11 +88,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
         muted
         playsInline
         aria-label="Tampilan kamera"
-        onLoadedData={(e) => {
-          const { videoWidth, videoHeight } = e.currentTarget;
-          if (videoHeight > 0) setRasioKamera(videoWidth / videoHeight);
-          setTampil(aliran);
-        }}
+        onLoadedData={onLoadedData}
       />
       {fase.jenis === 'dapat' && fotoIni ? (
         <GambarFoto

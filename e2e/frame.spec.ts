@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { LETAK } from '../src/frame/letak';
-import { jadi, jepret, kartuTengah, masukKamera, sampaiHasil, sampaiPilih } from './alat';
+import { jadi, jepret, masukKamera, sampaiHasil, sampaiPilih, tombolCetak } from './alat';
 import { FRAME } from './daftar-frame';
 
 const hasil = (page: Page) => page.getByRole('img', { name: /^Foto Dani dan Nasywa/ });
@@ -10,14 +10,10 @@ test('semua frame tercetak dengan foto di setiap kotaknya', async ({ page }) => 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await masukKamera(page);
   await sampaiPilih(page);
-  for (const [i, [id, nama, jenis]] of FRAME.entries()) {
+  for (const [i, [id, nama]] of FRAME.entries()) {
     if (i > 0) await page.getByRole('button', { name: 'Frame berikutnya' }).click();
     await expect(page.getByRole('heading', { name: nama })).toBeVisible();
-    await expect(page.getByRole('button', { name: jenis, exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+    await tombolCetak(page).click();
     await jadi(page);
     // Titik di seperempat atas kotak foto, tempat kamera tiruan selalu hijau polos.
     const titik = LETAK[id].foto.map(({ w, h, m: [a, b, c, d, e, f] }) => {
@@ -41,26 +37,42 @@ test('semua frame tercetak dengan foto di setiap kotaknya', async ({ page }) => 
     }
     await page.getByRole('button', { name: 'Ganti frame' }).click();
   }
-  await expect(page.getByRole('button', { name: 'Frame berikutnya' })).toBeDisabled();
+  // Setelah frame terakhir, kembali ke frame pertama.
+  await page.getByRole('button', { name: 'Frame berikutnya' }).click();
+  await expect(page.getByRole('heading', { name: FRAME[0][1] })).toBeVisible();
 });
 
-test('memilih frame lewat jenis, panah, ketukan, dan geseran', async ({ page }) => {
+test('memilih frame lewat jenis, panah, dan geseran', async ({ page }) => {
   await masukKamera(page);
   await sampaiPilih(page);
-  const judul = page.getByRole('heading', { level: 2 });
+  const judul = page.getByRole('heading', { level: 1 });
+  const jenis = (nama: string) => page.getByRole('button', { name: nama, exact: true });
+  const [berikutnya, sebelumnya] = ['Frame berikutnya', 'Frame sebelumnya'].map((name) =>
+    page.getByRole('button', { name }),
+  );
   await expect(judul).toHaveText('Tiket teater');
-  await expect(page.getByRole('button', { name: 'Frame sebelumnya' })).toBeDisabled();
+  await expect(jenis('Semua')).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByRole('button', { name: 'Lucu' }).click();
+  // Di dalam satu jenis, panahnya berputar di jenis itu saja.
+  await jenis('Lucu').click();
+  await expect(jenis('Lucu')).toHaveAttribute('aria-pressed', 'true');
   await expect(judul).toHaveText('Kebun bunga');
-  await page.getByRole('button', { name: 'Frame sebelumnya' }).click();
+  await expect(page.locator('.kartu')).toHaveCount(4);
+  await sebelumnya?.click();
+  await expect(judul).toHaveText('Kamera digital');
+  await berikutnya?.click();
+  await expect(judul).toHaveText('Kebun bunga');
+  await jenis('Semua').click();
+  await expect(judul).toHaveText('Kebun bunga');
+  await sebelumnya?.click();
   await expect(judul).toHaveText('Tiket konser');
-  await expect(page.getByRole('button', { name: 'Musik' })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.waitForTimeout(600);
   const deret = await page.locator('.deret').boundingBox();
   if (!deret) throw new Error('Deret frame tidak tampil');
-  const y = deret.y + deret.height / 2;
+  // Dimulai tepat di atas kotak foto. Menggeser di sana tidak boleh memilih kotaknya.
+  const kecil = await page.getByRole('button', { name: 'Kotak kecil tengah' }).boundingBox();
+  if (!kecil) throw new Error('Kotak foto tidak tampil');
+  const y = kecil.y + kecil.height / 2;
   const tengah = deret.x + deret.width / 2;
   const geser = async (jarak: number) => {
     await page.mouse.move(tengah, y);
@@ -70,19 +82,20 @@ test('memilih frame lewat jenis, panah, ketukan, dan geseran', async ({ page }) 
   };
   await geser(-90);
   await expect(judul).toHaveText('Kebun bunga');
-  await page.waitForTimeout(600);
   await geser(90);
   await expect(judul).toHaveText('Tiket konser');
-  // Tunggu kartunya diam, karena ketukan saat bergeser memilih kartu yang sedang lewat.
-  await page.waitForTimeout(600);
-  await geser(12);
+  await expect(page.getByRole('button', { name: 'Foto utama' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // hover() menunggu kartunya berhenti bergerak.
+  await page.getByRole('button', { name: 'Kotak kecil tengah' }).hover();
+  await geser(8);
   await expect(judul).toHaveText('Tiket konser');
-
-  await page.waitForTimeout(600);
-  const kartu = await kartuTengah(page).boundingBox();
-  if (!kartu) throw new Error('Kartu tengah tidak tampil');
-  await page.mouse.click(kartu.x + kartu.width + 16, y);
-  await expect(judul).toHaveText('Kebun bunga');
+  await expect(page.getByRole('button', { name: 'Kotak kecil tengah' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('ganti frame setelah mencetak tidak menghapus foto', async ({ page }) => {
@@ -91,7 +104,7 @@ test('ganti frame setelah mencetak tidak menghapus foto', async ({ page }) => {
   await page.getByRole('button', { name: 'Ganti frame' }).click();
   await expect(page.getByRole('heading', { name: 'Tiket teater' })).toBeVisible();
   await page.getByRole('button', { name: 'Musik' }).click();
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await tombolCetak(page).click();
   await jadi(page);
   await expect(hasil(page)).toHaveAccessibleName(/Pemutar musik/);
   expect(await hasil(page).getAttribute('src')).not.toBe(pertama);

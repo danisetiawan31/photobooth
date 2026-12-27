@@ -13,6 +13,14 @@ export interface LetakFoto extends Ukuran {
   readonly m: Matriks;
 }
 
+/** Cahaya atau bayangan di belakang tulisan, dengan ukuran seperti text-shadow di CSS. */
+export interface Bayangan {
+  readonly x: number;
+  readonly y: number;
+  readonly kabur: number;
+  readonly warna: string;
+}
+
 export interface LetakTeks {
   readonly rata: 'kiri' | 'tengah' | 'kanan';
   /** Lebar tempat tulisan. Tulisan yang lebih panjang dikecilkan. */
@@ -21,6 +29,8 @@ export interface LetakTeks {
   readonly muat?: number;
   /** Tebal garis tepi huruf. */
   readonly garis?: number;
+  /** Yang pertama tergambar paling atas. */
+  readonly bayangan?: readonly Bayangan[];
   /** Garis dasar huruf, bukan titik tengahnya. */
   readonly dasar: number;
   readonly jarak: number;
@@ -67,6 +77,10 @@ export interface Frame {
   /** Gambar yang sama berukuran 360x640 untuk layar pilih frame. */
   readonly kecil: string;
   readonly foto: readonly LetakFoto[];
+  /** Nama tiap kotak di layar, menurut urutan yang sama dengan `foto`. */
+  readonly kotak: readonly string[];
+  /** Kotak yang bersebelahan, tempat dua setengah hati bertemu. Kotak Dani ditulis lebih dulu. */
+  readonly pasangan?: readonly (readonly [number, number])[];
   /** Dipakai saat foto jauhan bila isi kotaknya berbeda dari foto bareng. */
   readonly fotoJauhan?: readonly LetakFoto[];
   readonly teks: (isian: Isian) => readonly TeksFrame[];

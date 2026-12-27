@@ -1,55 +1,89 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { type Susunan, susunanAwal, susunanSah } from '../atur/susunan';
+import type { Atur } from '../atur/useAtur';
 import { namaBerkas } from '../bagikan/bagikan';
 import type { Bahan } from '../cetak/bahan';
 import { cetak } from '../cetak/cetak';
-import type { Frame, Isian } from '../frame/frame';
+import { FRAME, frameUntuk } from '../frame/daftar';
+import type { Frame, Orang } from '../frame/frame';
+import type { Kamera } from '../kamera/useKamera';
+import { namaCetak, useNama } from '../nama/nama';
 import { usePeringatan } from '../sesi/usePeringatan';
 import type { Simpanan } from '../simpanan/simpanan';
+import { AturFoto } from './AturFoto';
 import { buatHasil, type Hasil } from './hasil';
 import { HasilFoto } from './HasilFoto';
-import { PilihFrame } from './PilihFrame';
+import { KirimVersi } from './KirimVersi';
 
 export interface KirimanDani {
-  readonly kirim: (gambar: Blob) => Promise<void>;
+  /** Semua foto di HP ini yang boleh ikut dikirim. */
+  readonly foto: readonly HTMLCanvasElement[];
+  readonly kirim: (
+    gambar: Blob,
+    foto: readonly HTMLCanvasElement[],
+    onMaju: (nomor: number) => void,
+  ) => Promise<void>;
   /** Pesan siap kirim untuk mengabari Dani. */
   readonly kabar: () => string;
 }
 
 interface Props {
   readonly bahan: Bahan;
-  readonly frame: Frame;
-  readonly semua: readonly Frame[];
-  readonly isian: Isian;
+  readonly atur: Atur;
+  readonly aku?: Orang;
+  readonly kamera: Kamera;
   readonly simpanan: Simpanan;
-  readonly onFrame: (frame: Frame) => void;
-  /** Gambar pertama sudah jadi, jadi kamera boleh dimatikan. */
-  readonly onJadi: () => void;
-  readonly onKembali: () => void;
-  readonly onFotoLagi: () => void;
+  readonly kembali: { readonly tombol: string; readonly onKembali: () => void };
+  /** Tombol paling bawah di layar hasil. */
+  readonly akhir: {
+    readonly tombol: string;
+    readonly isi: string;
+    readonly lanjut: string;
+    readonly onLanjut: () => void;
+  };
   /** Bila diisi, hasilnya bisa dikirim ke Dani. */
   readonly keDani?: KirimanDani;
 }
 
-/** Memilih frame, mencetak, lalu menyimpan atau mengirim hasilnya. */
+/** Memilih frame dan fotonya, mencetak, lalu menyimpan atau mengirim hasilnya. */
 export function CetakFoto(props: Props) {
-  const { bahan, semua, frame, isian, simpanan, onFrame, onJadi, onKembali, onFotoLagi } = props;
-  const { keDani } = props;
+  const { bahan, atur, aku, kamera, simpanan, kembali, akhir, keDani } = props;
   const { awal, catat, simpanHasil, aman } = simpanan;
+  const nama = namaCetak(useNama());
+  const semua = useMemo(() => frameUntuk(nama), [nama]);
+  const isian = useMemo(() => ({ tanggal: atur.tanggal, nama }), [atur.tanggal, nama]);
+  const frame: Frame = semua.find((f) => f.id === atur.frame) ?? FRAME[0];
   const [cetakan, setCetakan] = useState<'diam' | 'mencetak' | 'gagal'>('diam');
+
   // Hasil dari sebelum halaman dimuat ulang. Hanya berlaku untuk layar pertama yang dibuka.
   const [pulih] = useState(() =>
-    awal.catatan.langkah === 'hasil' && awal.hasil
+    atur.lanjutan && awal.catatan.langkah !== 'pilih' && awal.hasil
       ? buatHasil(awal.hasil, namaBerkas(new Date()), isian.tanggal, frame.nama)
       : null,
   );
   const [hasil, setHasil] = useState<Hasil | null>(pulih);
+  /** Hasil yang sudah pernah tampil, jadi tidak perlu dicetak pelan-pelan lagi. */
+  const [pernah, setPernah] = useState<Hasil | null>(pulih);
   const [tersimpan, setTersimpan] = useState(pulih !== null && awal.catatan.tersimpan);
+  const [memilih, setMemilih] = useState(pulih !== null && awal.catatan.langkah === 'kirim');
+  const [terkirim, setTerkirim] = useState<'belum' | 'baru-terkirim' | 'sudah-terkirim'>(
+    pulih !== null && awal.catatan.terkirim ? 'sudah-terkirim' : 'belum',
+  );
   usePeringatan(!tersimpan, aman);
+
+  const jenis = bahan.jenis;
+  const tambahan = bahan.tambahan.map((t) => t.milik);
+  const susunanUntuk = (f: Frame): Susunan => {
+    const aturan = { frame: f, jenis, tambahan };
+    const ingatan = atur.susunan[f.id];
+    return ingatan && susunanSah(aturan, ingatan) ? ingatan : susunanAwal(aturan);
+  };
 
   const buangHasil = () => {
     if (hasil) URL.revokeObjectURL(hasil.alamat);
     setHasil(null);
     setTersimpan(false);
+    setTerkirim('belum');
     catat({ langkah: 'pilih', tersimpan: false, terkirim: false });
     simpanHasil(null);
   };
@@ -57,47 +91,69 @@ export function CetakFoto(props: Props) {
   const cetakFoto = async () => {
     setCetakan('mencetak');
     try {
-      const gambar = await cetak(bahan, frame, isian);
+      const gambar = await cetak(bahan, frame, susunanUntuk(frame), isian);
       setHasil(buatHasil(gambar, namaBerkas(new Date()), isian.tanggal, frame.nama));
       simpanHasil(gambar);
       catat({ langkah: 'hasil', tersimpan: false, terkirim: false });
       setCetakan('diam');
-      onJadi();
+      kamera.matikan();
     } catch {
       setCetakan('gagal');
     }
   };
 
+  const tandaiTersimpan = () => {
+    setTersimpan(true);
+    catat({ tersimpan: true });
+  };
+
+  if (hasil && keDani && memilih) {
+    return (
+      <KirimVersi
+        hasil={hasil}
+        foto={keDani.foto}
+        kirim={(foto, onMaju) => keDani.kirim(hasil.berkas, foto, onMaju)}
+        onTerkirim={() => {
+          catat({ langkah: 'hasil', terkirim: true });
+          tandaiTersimpan();
+          setTerkirim('baru-terkirim');
+          setMemilih(false);
+        }}
+        onKembali={() => {
+          catat({ langkah: 'hasil' });
+          setMemilih(false);
+        }}
+      />
+    );
+  }
   if (hasil) {
     return (
       <HasilFoto
         hasil={hasil}
-        langsung={hasil === pulih}
+        langsung={hasil === pernah}
         tersimpan={tersimpan}
-        onTersimpan={() => {
-          setTersimpan(true);
-          catat({ tersimpan: true });
-        }}
+        onTersimpan={tandaiTersimpan}
         onGantiFrame={buangHasil}
         akhir={{
-          tombol: 'Foto lagi',
+          tombol: akhir.tombol,
           judul: 'Gambarnya belum disimpan',
-          isi: 'Kalau foto lagi sekarang, gambar ini hilang.',
-          lanjut: 'Ya, foto lagi',
+          isi: akhir.isi,
+          lanjut: akhir.lanjut,
           selaluTanya: false,
           onLanjut: () => {
             buangHasil();
-            onFotoLagi();
+            akhir.onLanjut();
           },
         }}
         {...(keDani
           ? {
               untukDani: {
-                sudahTerkirim: hasil === pulih && awal.catatan.terkirim,
+                keadaan: terkirim,
                 kabar: keDani.kabar,
-                kirim: async (gambar) => {
-                  await keDani.kirim(gambar);
-                  catat({ terkirim: true });
+                onKirim: () => {
+                  catat({ langkah: 'kirim' });
+                  setPernah(hasil);
+                  setMemilih(true);
                 },
               },
             }
@@ -106,21 +162,28 @@ export function CetakFoto(props: Props) {
     );
   }
   return (
-    <PilihFrame
+    <AturFoto
       semua={semua}
       pilihan={frame}
       bahan={bahan}
       isian={isian}
+      susunanUntuk={susunanUntuk}
+      {...(aku ? { aku } : {})}
+      kamera={kamera}
       gagal={cetakan === 'gagal'}
       mencetak={cetakan === 'mencetak'}
+      kembali={kembali}
       onPilih={(pilihan) => {
         setCetakan('diam');
-        onFrame(pilihan);
+        atur.pilihFrame(pilihan.id);
       }}
-      onPakai={() => {
+      onSusun={(susunan) => {
+        atur.susun(frame.id, susunan);
+      }}
+      onTambah={atur.tambah}
+      onCetak={() => {
         void cetakFoto();
       }}
-      onKembali={onKembali}
     />
   );
 }

@@ -10,12 +10,14 @@ interface Props {
   readonly mode: Mode;
   readonly sesiFoto: SesiFoto;
   readonly onLanjut: (foto: EmpatKanvas) => void;
+  /** Keempat foto dihapus untuk mulai lagi dari pose pertama. */
+  readonly onUlangSemua?: () => void;
   /** Kembali memilih bareng atau jauhan, sebelum kamera menyala. */
   readonly onGantiCara?: () => void;
 }
 
 /** Dari izin kamera sampai keempat foto diperiksa. */
-export function AmbilFoto({ mode, sesiFoto, onLanjut, onGantiCara }: Props) {
+export function AmbilFoto({ mode, sesiFoto, onLanjut, onUlangSemua, onGantiCara }: Props) {
   const { kamera, sesi, kirim, foto, mulai, mulaiKamera, ubah } = sesiFoto;
   const adaFoto = sesi.foto.some((f) => f !== null);
   usePeringatan(adaFoto, sesiFoto.aman);
@@ -29,6 +31,7 @@ export function AmbilFoto({ mode, sesiFoto, onLanjut, onGantiCara }: Props) {
           ubah({ jenis: 'ulangi', pose });
         }}
         onUlangSemua={() => {
+          onUlangSemua?.();
           ubah({ jenis: 'dari-awal' });
         }}
         onLanjut={() => {

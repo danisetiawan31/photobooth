@@ -69,7 +69,7 @@ const SEMUA: Record<Mode['jenis'], (dia: string, kamu: string) => Naskah> = {
     izin: {
       judul: 'Nah, lengkap',
       saran: 'Tinggal 4 foto. Ikuti poseku, boleh diulang sesukamu.',
-      janji: 'Yang dikirim ke Dani hanya gambar jadinya, dan dihapus setelah 7 hari.',
+      janji: 'Nanti kamu yang memilih apa yang dikirim ke Dani. Semuanya dihapus setelah 7 hari.',
     },
     garis: 'Wajahmu di sini',
     periksa: { judul: 'Nah, ini kita', lembar: `Dani & ${kamu}`, lanjut: 'Pilih framenya' },

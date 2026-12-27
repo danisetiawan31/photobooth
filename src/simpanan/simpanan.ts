@@ -1,3 +1,4 @@
+import { MAKS_TAMBAHAN } from '../atur/susunan';
 import type { Empat } from '../cetak/bahan';
 import type { NomorPose } from '../sesi/pose';
 import { bacaCatatan, type Catatan, CATATAN_AWAL, perluLanjut } from './catatan';
@@ -76,10 +77,13 @@ export interface Simpanan {
   readonly awal: {
     readonly catatan: Catatan;
     readonly foto: Empat<HTMLCanvasElement | null>;
+    /** Foto dari tombol Tambah di perangkat ini. */
+    readonly tambahan: readonly HTMLCanvasElement[];
     readonly hasil: Blob | null;
   };
   readonly catat: (ubahan: Partial<Catatan>) => void;
   readonly simpanFoto: (pose: NomorPose, foto: HTMLCanvasElement | null) => void;
+  readonly simpanTambahan: (nomor: number, foto: HTMLCanvasElement | null) => void;
   readonly simpanHasil: (gambar: Blob | null) => void;
   readonly kosongkan: () => void;
   /** Semuanya sudah tertulis, jadi memuat ulang tidak menghilangkan apa pun. */
@@ -87,6 +91,7 @@ export interface Simpanan {
 }
 
 const namaFoto = (pose: number) => `foto-${pose}`;
+const namaTambahan = (nomor: number) => `tambahan-${nomor}`;
 const NAMA_HASIL = 'hasil';
 
 export async function bukaSimpanan(tempat: string): Promise<Simpanan> {
@@ -112,25 +117,34 @@ export async function bukaSimpanan(tempat: string): Promise<Simpanan> {
       },
     );
   };
-  const foto = async (pose: NomorPose) => {
-    const gambar = await bacaGambar(depan + namaFoto(pose));
+  const bacaFoto = async (nama: string) => {
+    const gambar = await bacaGambar(depan + nama);
     return gambar && jadiKanvas(gambar);
   };
+  const tulisFoto = (nama: string, kanvas: HTMLCanvasElement | null) => {
+    antrekan(async () => {
+      if (kanvas) await simpanGambar(depan + nama, await jadiJpeg(kanvas, MUTU));
+      else await hapusGambar(depan + nama);
+    });
+  };
 
-  let isi: Pick<Simpanan['awal'], 'foto' | 'hasil'> = {
+  let isi: Omit<Simpanan['awal'], 'catatan'> = {
     foto: [null, null, null, null],
+    tambahan: [],
     hasil: null,
   };
   if (lama) {
     try {
-      const [a, b, c, d, hasil] = await Promise.all([
-        foto(0),
-        foto(1),
-        foto(2),
-        foto(3),
+      const nomor = Array.from({ length: MAKS_TAMBAHAN }, (_, i) => i);
+      const [a, b, c, d, hasil, tambahan] = await Promise.all([
+        bacaFoto(namaFoto(0)),
+        bacaFoto(namaFoto(1)),
+        bacaFoto(namaFoto(2)),
+        bacaFoto(namaFoto(3)),
         bacaGambar(depan + NAMA_HASIL),
+        Promise.all(nomor.map((n) => bacaFoto(namaTambahan(n)))),
       ]);
-      isi = { foto: [a, b, c, d], hasil };
+      isi = { foto: [a, b, c, d], hasil, tambahan: tambahan.filter((t) => t !== null) };
     } catch {
       // Fotonya tidak terbaca, jadi sesi dilanjutkan tanpa foto.
     }
@@ -147,11 +161,10 @@ export async function bukaSimpanan(tempat: string): Promise<Simpanan> {
     awal: { catatan, ...isi },
     catat,
     simpanFoto(pose, kanvas) {
-      antrekan(async () => {
-        const nama = depan + namaFoto(pose);
-        if (kanvas) await simpanGambar(nama, await jadiJpeg(kanvas, MUTU));
-        else await hapusGambar(nama);
-      });
+      tulisFoto(namaFoto(pose), kanvas);
+    },
+    simpanTambahan(nomor, kanvas) {
+      tulisFoto(namaTambahan(nomor), kanvas);
     },
     simpanHasil(gambar) {
       const nama = depan + NAMA_HASIL;

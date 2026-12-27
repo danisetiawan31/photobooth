@@ -58,3 +58,29 @@ export function IkonKanan() {
     </svg>
   );
 }
+
+export function IkonTambah() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5 V19 M5 12 H19" {...GARIS} strokeWidth={2.6} />
+    </svg>
+  );
+}
+
+/** Kembali ke keadaan semula. */
+export function IkonBalik() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 9 H14 A5 5 0 0 1 14 19 H9 M9 4.5 L4.5 9 L9 13.5" {...GARIS} />
+    </svg>
+  );
+}
+
+/** Meninggalkan layar ini, dibedakan dari panah untuk mengganti frame. */
+export function IkonKembali() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 12 H5 M11 5.5 L4.5 12 L11 18.5" {...GARIS} />
+    </svg>
+  );
+}

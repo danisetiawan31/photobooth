@@ -1,4 +1,4 @@
-import { type EmpatKanvas } from '../cetak/bahan';
+import type { EmpatKanvas } from '../cetak/bahan';
 import { jadiJpeg, jadiKanvas } from '../simpanan/kanvas';
 import { bacaNama } from '../../shared/nama';
 import {
@@ -6,6 +6,7 @@ import {
   type Berkas,
   BATAS_UKURAN,
   FOTO_DANI,
+  FOTO_TAMU,
   HEADER_KODE,
   HEADER_UNDANGAN,
 } from '../../shared/undangan';
@@ -142,13 +143,47 @@ export async function ambilFotoDani(id: string): Promise<EmpatKanvas> {
   return Promise.all([satu('dani-1'), satu('dani-2'), satu('dani-3'), satu('dani-4')]);
 }
 
-export async function kirimHasil(id: string, gambar: Blob): Promise<void> {
-  await minta('?berkas=hasil', { method: 'PUT', id, isi: gambar });
+/**
+ * Hasil Nasywa, beserta foto mentahnya bila dipilih begitu. Hasilnya dikirim terakhir, karena
+ * itulah yang memberi tahu Dani bahwa semuanya sudah lengkap.
+ */
+export async function kirimHasil(
+  id: string,
+  gambar: Blob,
+  foto: readonly HTMLCanvasElement[],
+  onMaju: (nomor: number) => void,
+): Promise<void> {
+  for (const [i, asal] of foto.entries()) {
+    const berkas = FOTO_TAMU[i];
+    if (!berkas) throw new RangeError('Fotonya terlalu banyak');
+    onMaju(i + 1);
+    await minta(`?berkas=${berkas}`, { method: 'PUT', id, isi: await siapKirim(asal) });
+  }
+  const jumlah = foto.length > 0 ? `&tamu=${foto.length}` : '';
+  await minta(`?berkas=hasil${jumlah}`, { method: 'PUT', id, isi: gambar });
 }
 
-export async function adaHasil(id: string): Promise<boolean> {
-  const isi: unknown = await (await minta('?berkas=hasil&cek', { id })).json();
+async function ada(id: string, berkas: Berkas): Promise<boolean> {
+  const isi: unknown = await (await minta(`?berkas=${berkas}&cek`, { id })).json();
   return typeof isi === 'object' && isi !== null && 'ada' in isi && isi.ada === true;
+}
+
+export const adaHasil = (id: string): Promise<boolean> => ada(id, 'hasil');
+export const adaFotoTamu = (id: string): Promise<boolean> => ada(id, 'tamu-1');
+
+export interface FotoTamu {
+  readonly foto: EmpatKanvas;
+  readonly tambahan: readonly HTMLCanvasElement[];
+}
+
+export async function ambilFotoTamu(id: string): Promise<FotoTamu> {
+  const satu = async (berkas: Berkas) => jadiKanvas(await ambil(id, berkas));
+  const bilaAda = async (berkas: Berkas) => ((await ada(id, berkas)) ? satu(berkas) : null);
+  const [foto, tambahan] = await Promise.all([
+    Promise.all([satu('tamu-1'), satu('tamu-2'), satu('tamu-3'), satu('tamu-4')]),
+    Promise.all([bilaAda('tamu-5'), bilaAda('tamu-6')]),
+  ]);
+  return { foto, tambahan: tambahan.filter((t) => t !== null) };
 }
 
 export const ambilHasil = (id: string): Promise<Blob> => ambil(id, 'hasil');

@@ -4,12 +4,14 @@ import {
   type Berkas,
   bacaBerkas,
   berlakuSampai,
+  FOTO_TAMU,
   HEADER_KODE,
   HEADER_UNDANGAN,
   idSah,
   MASA_HARI,
   PANJANG_KODE,
   SEMUA_BERKAS,
+  tanpaKode,
 } from '../shared/undangan.js';
 import { bacaNama } from '../shared/nama.js';
 import type { Gudang } from './gudang.js';
@@ -83,6 +85,12 @@ function periksaIsi(berkas: Berkas, isi: Uint8Array<ArrayBuffer>): Uint8Array<Ar
   return nama === null ? null : new TextEncoder().encode(nama);
 }
 
+/** Foto tamu yang tidak ikut di kiriman ini, termasuk sisa dari kiriman sebelumnya. */
+function fotoTidakIkut(jumlah: string | null): readonly Berkas[] {
+  const ikut = /^[1-6]$/.test(jumlah ?? '') ? Number(jumlah) : 0;
+  return FOTO_TAMU.slice(ikut);
+}
+
 async function proses(request: Request, alat: Perlengkapan, kode: string): Promise<Response> {
   const { gudang, sekarang = () => new Date() } = alat;
 
@@ -103,8 +111,8 @@ async function proses(request: Request, alat: Perlengkapan, kode: string): Promi
   const masihBerlaku = (diunggah: Date) => sekarang() < berlakuSampai(diunggah);
 
   if (request.method === 'PUT') {
-    if (berkas === 'hasil') {
-      // Hasil hanya diterima untuk undangan yang benar-benar pernah dibuat Dani.
+    if (tanpaKode(berkas)) {
+      // Hanya diterima untuk undangan yang benar-benar pernah dibuat Dani.
       const dibuat = await gudang.cek(jalur(id, 'dani-1'));
       if (!dibuat) return jawab(404);
       if (!masihBerlaku(dibuat)) return jawab(410);
@@ -115,6 +123,10 @@ async function proses(request: Request, alat: Perlengkapan, kode: string): Promi
     if (!isi) return jawab(413);
     const layak = periksaIsi(berkas, isi);
     if (!layak) return jawab(415);
+    // Hasil selalu dikirim terakhir. Yang memilih "hasilnya saja" tidak boleh meninggalkan fotonya.
+    if (berkas === 'hasil') {
+      await gudang.hapus(fotoTidakIkut(cari.get('tamu')).map((b) => jalur(id, b)));
+    }
     await gudang.simpan(jalur(id, berkas), layak, jenisIsi(berkas), MASA_HARI);
     return jawab(204);
   }

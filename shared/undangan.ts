@@ -8,13 +8,19 @@ export const BATAS_UKURAN = 3_000_000;
 export const PANJANG_KODE = 8;
 
 export const FOTO_DANI = ['dani-1', 'dani-2', 'dani-3', 'dani-4'] as const;
+/** Foto tamu, hanya dikirim bila tamunya memilih begitu. Dua yang terakhir foto tambahan. */
+export const FOTO_TAMU = ['tamu-1', 'tamu-2', 'tamu-3', 'tamu-4', 'tamu-5', 'tamu-6'] as const;
 /** `nama` berisi tulisan, sisanya gambar. */
-export const SEMUA_BERKAS = ['nama', ...FOTO_DANI, 'hasil'] as const;
+export const SEMUA_BERKAS = ['nama', ...FOTO_DANI, ...FOTO_TAMU, 'hasil'] as const;
 export type Berkas = (typeof SEMUA_BERKAS)[number];
 
 export function bacaBerkas(teks: string | null): Berkas | null {
   return SEMUA_BERKAS.find((b) => b === teks) ?? null;
 }
+
+/** Hasil dan foto tamu dikirim tanpa kode, karena tamunya tidak punya. */
+export const tanpaKode = (berkas: Berkas): boolean =>
+  berkas === 'hasil' || FOTO_TAMU.some((b) => b === berkas);
 
 /** 128 bit acak, ditulis dalam 22 huruf yang aman dipakai di alamat web. */
 const BENTUK_ID = /^[\w-]{22}$/;

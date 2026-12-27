@@ -6,6 +6,8 @@ import struk from './gambar/struk.webp';
 import strukKecil from './gambar/struk-kecil.webp';
 import laba from './gambar/laba.webp';
 import labaKecil from './gambar/laba-kecil.webp';
+import kota from './gambar/kota.webp';
+import kotaKecil from './gambar/kota-kecil.webp';
 import pemutar from './gambar/pemutar.webp';
 import pemutarKecil from './gambar/pemutar-kecil.webp';
 import melodi from './gambar/melodi.webp';
@@ -58,6 +60,18 @@ const BERSEBELAHAN: Susunan = [
   { pose: 2, milik: 'nasywa' },
 ];
 
+const EMPAT_SUDUT = [
+  'Kotak kiri atas',
+  'Kotak kanan atas',
+  'Kotak kiri bawah',
+  'Kotak kanan bawah',
+];
+const SATU_BESAR = ['Foto utama', 'Kotak kecil kiri', 'Kotak kecil tengah', 'Kotak kecil kanan'];
+const KIRI_KANAN = [
+  [0, 1],
+  [2, 3],
+] as const;
+
 export const FRAME = [
   {
     id: 'teater',
@@ -67,6 +81,10 @@ export const FRAME = [
     gambar: teater,
     kecil: teaterKecil,
     foto: LETAK.teater.foto,
+    kotak: ['kiri', 'kanan'].flatMap((sisi) =>
+      [1, 2, 3, 4].map((n) => `Tiket ${sisi}, foto ${String(n)}`),
+    ),
+    pasangan: [0, 1, 2, 3].map((i) => [i, i + 4] as const),
     teks: ({ tanggal: t, nama }) => [
       ...isi(LETAK.teater.teks.nama, nama),
       ...isi(LETAK.teater.teks.hari, hariTanggal(t)),
@@ -81,6 +99,8 @@ export const FRAME = [
     gambar: boarding,
     kecil: boardingKecil,
     foto: LETAK.boarding.foto,
+    kotak: EMPAT_SUDUT,
+    pasangan: KIRI_KANAN,
     fotoJauhan: susun(LETAK.boarding.foto, BERSEBELAHAN),
     teks: ({ tanggal: t, nama }) => [
       ...isi(LETAK.boarding.teks.singkatan, singkatan(nama)),
@@ -98,6 +118,7 @@ export const FRAME = [
     gambar: struk,
     kecil: strukKecil,
     foto: LETAK.struk.foto,
+    kotak: SATU_BESAR,
     fotoJauhan: susun(LETAK.struk.foto, [
       { pose: 0 },
       { pose: 1, milik: 'dani' },
@@ -118,6 +139,7 @@ export const FRAME = [
     gambar: laba,
     kecil: labaKecil,
     foto: LETAK.laba.foto,
+    kotak: [1, 2, 3, 4].map((n) => `Foto strip ke-${String(n)}`),
     fotoJauhan: susun(LETAK.laba.foto, [
       { pose: 1, milik: 'dani' },
       { pose: 1, milik: 'nasywa' },
@@ -128,6 +150,24 @@ export const FRAME = [
     hanya: 'Nasywa',
   },
   {
+    id: 'kota',
+    nama: 'Brand New Day',
+    rasa: 'Photo strip di atas kota malam',
+    jenis: 'keren',
+    gambar: kota,
+    kecil: kotaKecil,
+    foto: LETAK.kota.foto,
+    kotak: ['Foto lebar atas', 'Kotak kecil kiri', 'Kotak kecil kanan', 'Foto lebar bawah'],
+    fotoJauhan: susun(LETAK.kota.foto, [
+      { pose: 0 },
+      { pose: 1, milik: 'dani' },
+      { pose: 1, milik: 'nasywa' },
+      { pose: 2 },
+    ]),
+    teks: ({ tanggal: t }) => isi(LETAK.kota.teks.tanggal, tanggalPendek(t)),
+    hanya: 'Nasywa',
+  },
+  {
     id: 'pemutar',
     nama: 'Pemutar musik',
     rasa: 'Piringan hitam dan earphone',
@@ -135,6 +175,7 @@ export const FRAME = [
     gambar: pemutar,
     kecil: pemutarKecil,
     foto: LETAK.pemutar.foto,
+    kotak: SATU_BESAR,
     fotoJauhan: susun(LETAK.pemutar.foto, [
       { pose: 0 },
       { pose: 1, milik: 'nasywa' },
@@ -160,6 +201,8 @@ export const FRAME = [
     gambar: melodi,
     kecil: melodiKecil,
     foto: LETAK.melodi.foto,
+    kotak: EMPAT_SUDUT,
+    pasangan: KIRI_KANAN,
     fotoJauhan: susun(LETAK.melodi.foto, BERSEBELAHAN),
     teks: ({ tanggal: t }) => isi(LETAK.melodi.teks.tanggal, tanggalPanjang(t)),
     hanya: 'Nasywa',
@@ -172,6 +215,7 @@ export const FRAME = [
     gambar: konser,
     kecil: konserKecil,
     foto: LETAK.konser.foto,
+    kotak: SATU_BESAR,
     fotoJauhan: susun(LETAK.konser.foto, [
       { pose: 0 },
       { pose: 1, milik: 'dani' },
@@ -192,6 +236,7 @@ export const FRAME = [
     gambar: kebun,
     kecil: kebunKecil,
     foto: LETAK.kebun.foto,
+    kotak: EMPAT_SUDUT,
     berpemisah: true,
     teks: ({ tanggal: t, nama }) => [
       ...isi(LETAK.kebun.teks.nama, berdua(nama)),
@@ -206,6 +251,7 @@ export const FRAME = [
     gambar: panda,
     kecil: pandaKecil,
     foto: LETAK.panda.foto,
+    kotak: ['Kotak kiri atas', 'Kotak kanan atas', 'Foto utama', 'Kotak bawah'],
     teks: ({ tanggal: t, nama }) => [
       ...isi(LETAK.panda.teks.nama, berdua(nama)),
       ...isi(LETAK.panda.teks.tanggal, tanggalPendek(t)),
@@ -219,6 +265,7 @@ export const FRAME = [
     gambar: malam,
     kecil: malamKecil,
     foto: LETAK.malam.foto,
+    kotak: ['Foto utama', 'Kotak kiri', 'Kotak kanan', 'Kotak bawah'],
     teks: ({ tanggal: t, nama }) => [
       ...isi(LETAK.malam.teks.nama, berdua(nama)),
       ...isi(LETAK.malam.teks.tanggal, tanggalPanjang(t)),
@@ -232,6 +279,7 @@ export const FRAME = [
     gambar: digicam,
     kecil: digicamKecil,
     foto: LETAK.digicam.foto,
+    kotak: ['Foto utama', 'Kotak kiri', 'Kotak kanan', 'Kotak bawah'],
     fotoJauhan: susun(LETAK.digicam.foto, [
       { pose: 0 },
       { pose: 1, milik: 'nasywa' },
@@ -258,5 +306,9 @@ export const RASIO_LEBAR = Math.max(...RASIO);
 export const RASIO_SEORANG = FRAME.flatMap((f: Frame) => f.fotoJauhan ?? f.foto).map(
   (k) => k.w / k.h / (k.milik ? 1 : 2),
 );
+/** Bentuk kotak yang seluruhnya milik satu orang, satu-satunya tempat untuk foto tambahan. */
+export const RASIO_SENDIRI = FRAME.flatMap((f: Frame) => f.fotoJauhan ?? f.foto)
+  .filter((k) => k.milik)
+  .map((k) => k.w / k.h);
 /** Bentuk potongan paling sempit untuk satu orang, dipakai untuk layar kamera foto jauhan. */
 export const RASIO_PARUH = Math.min(...RASIO_SEORANG);

@@ -56,6 +56,41 @@ describe('alur undangan', () => {
     expect(new Uint8Array(await hasil.arrayBuffer())).toEqual(jpeg(10));
   });
 
+  it('foto tamu ikut hanya bila dipilih, dan terhapus bila berikutnya hasilnya saja', async () => {
+    const id = await undang();
+    const ada = async (b: string) => (await minta('GET', `?berkas=${b}`, { id })).status === 200;
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const j = await minta('PUT', `?berkas=tamu-${n}`, { id, isi: jpeg(20 + n) });
+      expect(j.status).toBe(204);
+    }
+    await minta('PUT', '?berkas=hasil&tamu=5', { id, isi: jpeg(9) });
+    expect(await ada('tamu-5')).toBe(true);
+    expect(await ada('tamu-6')).toBe(false);
+    await minta('PUT', '?berkas=hasil', { id, isi: jpeg(9) });
+    expect(await ada('tamu-1')).toBe(false);
+    expect(await ada('tamu-5')).toBe(false);
+    expect(await ada('dani-1')).toBe(true);
+    expect(await ada('hasil')).toBe(true);
+  });
+
+  it('jumlah foto tamu yang aneh dianggap tidak ada foto', async () => {
+    const id = await undang();
+    for (const aneh of ['0', '7', '-1', '5x', '']) {
+      await minta('PUT', '?berkas=tamu-1', { id, isi: jpeg(1) });
+      await minta('PUT', `?berkas=hasil&tamu=${aneh}`, { id, isi: jpeg(9) });
+      expect((await minta('GET', '?berkas=tamu-1', { id })).status, aneh).toBe(404);
+    }
+  });
+
+  it('foto tamu mengikuti aturan undangan', async () => {
+    expect((await minta('PUT', '?berkas=tamu-1', { id: buatId(), isi: jpeg(1) })).status).toBe(404);
+    const id = await undang();
+    expect((await minta('PUT', '?berkas=tamu-7', { id, isi: jpeg(1) })).status).toBe(404);
+    await minta('PUT', '?berkas=tamu-1', { id, isi: jpeg(1) });
+    await minta('DELETE', '', { id, kode: KODE });
+    expect((await minta('GET', '?berkas=tamu-1', { id })).status).toBe(404);
+  });
+
   it('berhenti berlaku tepat setelah 7 hari', async () => {
     const id = await undang();
     waktu = new Date(waktu.getTime() + 7 * HARI - 1);

@@ -1,99 +1,123 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import type { LetakFrame } from '../src/frame/frame';
 import { LETAK } from '../src/frame/letak';
 import { potongTengah, SKALA_GARIS } from '../src/frame/potong';
-import { empatFoto, jadi, kartuTengah, masukKamera, sampaiHasil, terlihatUtuh } from './alat';
+import {
+  diSemuaLayar,
+  empatFoto,
+  fotoPilihan,
+  jadi,
+  jamTiruan,
+  kameraHidup,
+  kartuTengah,
+  masukKamera,
+  sampaiHasil,
+  terlihatUtuh,
+  tombolCetak,
+} from './alat';
+import { FRAME } from './daftar-frame';
 
-test(
-  'dari buka tirai sampai gambar 1080x1920 tersimpan',
-  { tag: '@tampilan' },
-  async ({ page }, info) => {
-    const potret = (nama: string) =>
-      page.screenshot({ path: `test-results/layar/${info.project.name}-${nama}.png` });
-    const masalah: string[] = [];
-    page.on('pageerror', (e) => masalah.push(e.message));
-    page.on('console', (p) => {
-      if (p.type() === 'error') masalah.push(p.text());
-    });
-    const keluar: string[] = [];
-    page.on('request', (r) => {
-      const milikSendiri = r.url().startsWith('http://localhost:4173/');
-      if (
-        !/^(blob|data):/.test(r.url()) &&
-        (!milikSendiri || r.method() !== 'GET' || r.url().includes('/api/'))
-      ) {
-        keluar.push(`${r.method()} ${r.url()}`);
-      }
-    });
+/** Tombol di layar kamera tidak boleh berdempetan atau menabrak petunjuk. */
+async function tombolKameraRenggang(page: Page): Promise<void> {
+  const tombol = await page.locator('.alat button').all();
+  const kotak = await Promise.all(tombol.map((t) => t.boundingBox()));
+  expect(kotak).toHaveLength(3);
+  let ujung = -Infinity;
+  for (const k of kotak) {
+    if (!k) throw new Error('Tombol kamera tidak tampil');
+    expect(k.x - ujung).toBeGreaterThanOrEqual(8);
+    expect(k.height).toBeGreaterThanOrEqual(44);
+    ujung = k.x + k.width;
+  }
+  // Petunjuk tidak boleh menabrak garis batas bawah.
+  const saran = await page.getByText('Pastikan wajah kalian').boundingBox();
+  const garis = await page.locator('.garis').boundingBox();
+  if (!saran || !garis) throw new Error('Petunjuk kamera tidak tampil');
+  const bawah = garis.y + garis.height;
+  expect(saran.y >= bawah || saran.y + saran.height <= bawah - 4).toBe(true);
+}
 
-    await page.goto('/');
-    await terlihatUtuh(page, 'Buka tirainya');
-    await potret('1-pembuka');
-    await page.getByRole('button', { name: 'Buka tirainya' }).click();
-    await terlihatUtuh(page, 'Pilih salah satu');
-    await expect(page.getByRole('button', { name: 'Pilih salah satu' })).toBeDisabled();
-    await page.waitForTimeout(2000);
-    await potret('1b-cara');
-    await page.getByRole('radio', { name: 'Lagi bareng' }).check();
-    await page.getByRole('button', { name: 'Lanjut' }).click();
-    await terlihatUtuh(page, 'Nyalakan kamera');
-    await page.waitForTimeout(600);
-    await potret('2-izin');
+test('dari buka tirai sampai gambar 1080x1920 tersimpan', async ({ page }) => {
+  // Tiap layar diperiksa di semua ukuran, jadi butuh waktu lebih lama daripada test lain.
+  test.slow();
+  const masalah: string[] = [];
+  page.on('pageerror', (e) => masalah.push(e.message));
+  page.on('console', (p) => {
+    if (p.type() === 'error') masalah.push(p.text());
+  });
+  const keluar: string[] = [];
+  page.on('request', (r) => {
+    const milikSendiri = r.url().startsWith('http://localhost:4173/');
+    if (
+      !/^(blob|data):/.test(r.url()) &&
+      (!milikSendiri || r.method() !== 'GET' || r.url().includes('/api/'))
+    ) {
+      keluar.push(`${r.method()} ${r.url()}`);
+    }
+  });
 
-    await masukKamera(page);
-    await terlihatUtuh(page, 'Jepret', 'Ulangi');
+  await jamTiruan(page);
+  await page.goto('/');
+  await diSemuaLayar(page, '1-pembuka', () => terlihatUtuh(page, 'Buka tirainya'));
+  await page.getByRole('button', { name: 'Buka tirainya' }).click();
+  await expect(page.getByRole('button', { name: 'Pilih salah satu' })).toBeDisabled();
+  await diSemuaLayar(page, '1b-cara', () => terlihatUtuh(page, 'Pilih salah satu'));
+  await page.getByRole('radio', { name: 'Lagi bareng' }).check();
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await diSemuaLayar(page, '2-izin', () => terlihatUtuh(page, 'Nyalakan kamera'));
+
+  await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
+  await kameraHidup(page);
+  await diSemuaLayar(page, '3-kamera', async () => {
+    await terlihatUtuh(page, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
     await expect(page.getByRole('button', { name: /^Hitungan/ })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Foto 4 belum diambil' })).toBeInViewport({
-      ratio: 1,
-    });
-    await potret('3-kamera');
+    await tombolKameraRenggang(page);
+  });
 
-    await empatFoto(page);
-    await terlihatUtuh(
-      page,
-      'Pilih framenya',
-      'Foto ulang semua',
-      'Ulangi foto 1',
-      'Ulangi foto 4',
-    );
-    await potret('4-periksa');
+  await empatFoto(page);
+  await diSemuaLayar(page, '4-periksa', () =>
+    terlihatUtuh(page, 'Pilih framenya', 'Foto ulang semua', 'Ulangi foto 1', 'Ulangi foto 4'),
+  );
 
-    await page.getByRole('button', { name: 'Pilih framenya' }).click();
-    await terlihatUtuh(page, 'Pakai frame ini', 'Kembali ke foto', 'Keren', 'Musik', 'Lucu');
-    await terlihatUtuh(page, 'Frame sebelumnya', 'Frame berikutnya');
+  await page.getByRole('button', { name: 'Pilih framenya' }).click();
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(FRAME.length);
+  await page.getByRole('button', { name: 'Frame berikutnya' }).click();
+  await expect(page.getByRole('heading', { name: 'Boarding pass' })).toBeVisible();
+  await diSemuaLayar(page, '5-pilih', async () => {
+    await terlihatUtuh(page, 'Cetak', 'Kembali ke foto', 'Semua', 'Keren', 'Musik', 'Lucu');
+    await terlihatUtuh(page, 'Frame sebelumnya', 'Frame berikutnya', 'Tambah foto dari kamera');
+    for (const h of ['A', 'B', 'C', 'D']) {
+      await expect(fotoPilihan(page, h)).toBeInViewport({ ratio: 1 });
+    }
     await expect(kartuTengah(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(11);
-    await page.getByRole('button', { name: 'Frame berikutnya' }).click();
-    await expect(page.getByRole('heading', { name: 'Boarding pass' })).toBeInViewport({ ratio: 1 });
-    await page.waitForTimeout(600);
-    await potret('5-pilih');
+  });
 
-    await page.getByRole('button', { name: 'Pakai frame ini' }).click();
-    await expect(page.getByRole('heading', { name: 'Lagi dicetak' })).toBeVisible();
-    await jadi(page);
-    await expect(page.getByText('25 Desember 2026')).toBeVisible();
-    const simpan = page.getByRole('button', { name: /^Simpan/ });
+  await tombolCetak(page).click();
+  await expect(page.getByRole('heading', { name: 'Lagi dicetak' })).toBeVisible();
+  await jadi(page);
+  await expect(page.getByText('25 Desember 2026')).toBeVisible();
+  const simpan = page.getByRole('button', { name: /^Simpan/ });
+  await diSemuaLayar(page, '6-hasil', async () => {
     await expect(simpan).toBeInViewport({ ratio: 1 });
     await terlihatUtuh(page, 'Ganti frame', 'Foto lagi');
-    await expect(page.getByRole('img', { name: /Boarding pass/ })).toBeInViewport({ ratio: 0.99 });
-    await page.waitForTimeout(600);
-    await potret('6-hasil');
+    await expect(page.getByRole('img', { name: /Boarding pass/ })).toBeInViewport({
+      ratio: 0.99,
+    });
+  });
 
-    const [unduhan] = await Promise.all([page.waitForEvent('download'), simpan.click()]);
-    expect(unduhan.suggestedFilename()).toBe('photobooth-2026-12-25-2130.jpg');
-    const isi = await readFile(await unduhan.path());
-    await unduhan.saveAs(`test-results/layar/${info.project.name}-hasil.jpg`);
-    expect([...isi.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
-    const ukuran = await page
-      .getByRole('img', { name: /Boarding pass/ })
-      .evaluate((g: HTMLImageElement) => [g.naturalWidth, g.naturalHeight]);
-    expect(ukuran).toEqual([1080, 1920]);
+  const [unduhan] = await Promise.all([page.waitForEvent('download'), simpan.click()]);
+  expect(unduhan.suggestedFilename()).toBe('photobooth-2026-12-25-2130.jpg');
+  const isi = await readFile(await unduhan.path());
+  expect([...isi.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  const ukuran = await page
+    .getByRole('img', { name: /Boarding pass/ })
+    .evaluate((g: HTMLImageElement) => [g.naturalWidth, g.naturalHeight]);
+  expect(ukuran).toEqual([1080, 1920]);
 
-    expect(keluar).toEqual([]);
-    expect(masalah).toEqual([]);
-  },
-);
+  expect(keluar).toEqual([]);
+  expect(masalah).toEqual([]);
+});
 
 test('isi garis batas ikut tercetak utuh di semua frame', async ({ page }) => {
   await masukKamera(page);
@@ -114,26 +138,6 @@ test('isi garis batas ikut tercetak utuh di semua frame', async ({ page }) => {
   expect(Math.abs(sisaTinggi)).toBeLessThan(1);
   expect(Math.abs(bidik.width - garis.width - 2 * kiri)).toBeLessThan(1.5);
   expect(Math.abs(bidik.height - garis.height - 2 * atas)).toBeLessThan(1.5);
-});
-
-test('tombol di layar kamera tidak berdempetan', { tag: '@tampilan' }, async ({ page }) => {
-  await masukKamera(page);
-  const tombol = await page.locator('.alat button').all();
-  const kotak = await Promise.all(tombol.map((t) => t.boundingBox()));
-  expect(kotak).toHaveLength(3);
-  let ujung = -Infinity;
-  for (const k of kotak) {
-    if (!k) throw new Error('Tombol kamera tidak tampil');
-    expect(k.x - ujung).toBeGreaterThanOrEqual(8);
-    expect(k.height).toBeGreaterThanOrEqual(44);
-    ujung = k.x + k.width;
-  }
-  // Petunjuk tidak boleh menabrak garis batas bawah.
-  const saran = await page.getByText('Pastikan wajah kalian').boundingBox();
-  const garis = await page.locator('.garis').boundingBox();
-  if (!saran || !garis) throw new Error('Petunjuk kamera tidak tampil');
-  const bawah = garis.y + garis.height;
-  expect(saran.y >= bawah || saran.y + saran.height <= bawah - 4).toBe(true);
 });
 
 test('foto lagi mengingatkan bila gambar belum disimpan', async ({ page }) => {

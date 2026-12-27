@@ -1,3 +1,4 @@
+import { type IsiKotak, NOMOR_FOTO, type Susunan } from '../atur/susunan';
 import type { Detik } from '../sesi/sesi';
 
 /** Layar yang sedang dibuka di dalam satu sesi foto. */
@@ -20,6 +21,8 @@ export interface Catatan {
   /** Nasywa sudah menekan "Duduk di sini". */
   readonly duduk: boolean;
   readonly frame: string;
+  /** Foto yang dipilih sendiri untuk tiap frame. Frame yang tidak diubah tidak dicatat. */
+  readonly susunan: Readonly<Record<string, Susunan>>;
   /** Hari yang tercetak di frame, dalam milidetik. */
   readonly tanggal: number | null;
   /** Undangan yang sedang dikirim. */
@@ -36,9 +39,30 @@ export const CATATAN_AWAL: Catatan = {
   terisi: false,
   duduk: false,
   frame: '',
+  susunan: {},
   tanggal: null,
   id: null,
 };
+
+function bacaIsiKotak(isi: unknown): IsiKotak | null {
+  if (typeof isi !== 'object' || isi === null || !('foto' in isi)) return null;
+  const foto = NOMOR_FOTO.find((n) => n === isi.foto);
+  if (foto === undefined) return null;
+  if (!('milik' in isi)) return { foto };
+  return isi.milik === 'dani' || isi.milik === 'nasywa' ? { foto, milik: isi.milik } : null;
+}
+
+/** Cocok atau tidaknya dengan frame diperiksa lagi oleh `susunanSah`. */
+function bacaSusunan(isi: unknown): Catatan['susunan'] {
+  if (typeof isi !== 'object' || isi === null) return {};
+  return Object.fromEntries(
+    Object.entries(isi).flatMap(([frame, kotak]: [string, unknown]) => {
+      if (!Array.isArray(kotak)) return [];
+      const susunan = kotak.map(bacaIsiKotak).filter((k) => k !== null);
+      return susunan.length === kotak.length ? [[frame, susunan]] : [];
+    }),
+  );
+}
 
 /** Isi yang rusak atau dari versi lama dianggap tidak ada. */
 export function bacaCatatan(teks: string | null): Catatan | null {
@@ -67,6 +91,7 @@ export function bacaCatatan(teks: string | null): Catatan | null {
     terisi: benar('terisi'),
     duduk: benar('duduk'),
     frame: typeof frame === 'string' ? frame : '',
+    susunan: bacaSusunan(nilai.get('susunan')),
     tanggal: typeof tanggal === 'number' ? tanggal : null,
     id: typeof id === 'string' ? id : null,
   };

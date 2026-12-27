@@ -1,3 +1,4 @@
+import { kotakFrame, type Susunan } from '../atur/susunan';
 import {
   type Frame,
   type Isian,
@@ -117,7 +118,7 @@ function gambarTeks(
   gambar: HTMLImageElement | undefined,
   skala: number,
 ): void {
-  const { rata, lebar, dasar, jarak, huruf, warna, garis, m } = letak;
+  const { rata, lebar, dasar, jarak, huruf, warna, garis, bayangan = [], m } = letak;
   pasang(c, m, skala);
   c.font = huruf;
   c.fillStyle = warna;
@@ -137,12 +138,24 @@ function gambarTeks(
     c.strokeStyle = warna;
     c.lineWidth = garis;
   }
-  let x = 0;
-  potongan.forEach((s, i) => {
-    c.fillText(s, x, 0);
-    if (garis !== undefined) c.strokeText(s, x, 0);
-    x += panjang[i] ?? 0;
-  });
+  const tulis = () => {
+    let x = 0;
+    potongan.forEach((s, i) => {
+      c.fillText(s, x, 0);
+      if (garis !== undefined) c.strokeText(s, x, 0);
+      x += panjang[i] ?? 0;
+    });
+  };
+  // Bayangan di Canvas tidak ikut skala, jadi dihitung sendiri. Tulisannya digambar terakhir.
+  for (const b of bayangan.toReversed()) {
+    c.shadowColor = b.warna;
+    c.shadowBlur = b.kabur * skala;
+    c.shadowOffsetX = b.x * skala;
+    c.shadowOffsetY = b.y * skala;
+    tulis();
+  }
+  c.shadowColor = 'transparent';
+  tulis();
   if (hiasan && gambar) {
     c.scale(1 / kecilkan, 1 / kecilkan);
     c.drawImage(gambar, total * kecilkan + hiasan.x, hiasan.y, hiasan.w, hiasan.h);
@@ -170,6 +183,7 @@ export async function gambarFrame(
   kanvas: HTMLCanvasElement,
   bahan: Bahan,
   frame: Frame,
+  susunan: Susunan,
   isian: Isian,
   ukuran: UkuranFrame,
 ): Promise<void> {
@@ -182,9 +196,10 @@ export async function gambarFrame(
   );
   const c = konteks(kanvas);
   const skala = kanvas.width / LEBAR_CETAK;
-  const kotak = bahan.jenis === 'jauhan' ? (frame.fotoJauhan ?? frame.foto) : frame.foto;
-  for (const letak of kotak) {
-    const bagian = bagianFoto(bahan, letak);
+  for (const [i, letak] of kotakFrame({ frame, jenis: bahan.jenis }).entries()) {
+    const isi = susunan[i];
+    if (!isi) throw new RangeError('Susunan foto tidak lengkap');
+    const bagian = bagianFoto(bahan, isi, letak.w);
     for (const { foto, ...tempat } of bagian) {
       gambarFoto(c, foto, letak, tempat, skala, frame.hitamPutih ?? false);
     }
@@ -196,10 +211,15 @@ export async function gambarFrame(
   if (frame.digital) gambarDigital(c, frame.digital.isi(isian.tanggal), frame.digital.m, skala);
 }
 
-export async function cetak(bahan: Bahan, frame: Frame, isian: Isian): Promise<Blob> {
+export async function cetak(
+  bahan: Bahan,
+  frame: Frame,
+  susunan: Susunan,
+  isian: Isian,
+): Promise<Blob> {
   const kanvas = document.createElement('canvas');
   kanvas.width = LEBAR_CETAK;
   kanvas.height = TINGGI_CETAK;
-  await gambarFrame(kanvas, bahan, frame, isian, 'penuh');
+  await gambarFrame(kanvas, bahan, frame, susunan, isian, 'penuh');
   return jadiJpeg(kanvas, 0.92);
 }

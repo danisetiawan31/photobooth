@@ -3,6 +3,7 @@
   --krem-tua: #ffc98f;
   --merah: #5c0a12;
   --gelap: #17060a;
+  --emas: #ffae3d;
   --huruf: 'Figtree Variable', system-ui, sans-serif;
   --judul: 'Instrument Serif', Georgia, serif;
   --sambung: Niconne, 'Segoe Script', cursive;
@@ -228,7 +229,7 @@ main {
   font-size: 15px;
 }
 
-.kepala h1 {
+.kepala :is(h1, h2) {
   font: 400 clamp(28px, 4.6dvh, 42px) / 1.1 var(--judul);
 }
 

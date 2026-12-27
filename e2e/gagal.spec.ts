@@ -119,7 +119,7 @@ test('frame gagal dimuat, foto tetap ada dan bisa dicoba lagi', async ({ page })
   // Frame lain tetap bisa dilihat walaupun ada yang gagal.
   await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(9);
   await expect(kartuTengah(page)).toContainText('Belum termuat');
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await page.getByRole('button', { name: 'Cetak', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Fotonya aman');
   await terlihatUtuh(page, 'Coba lagi', 'Kembali ke foto');
   putus = false;

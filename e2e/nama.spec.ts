@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { KODE_TIRUAN } from '../server/tiruan';
 import {
+  diSemuaLayar,
   empatFoto,
   jadi,
   jamTiruan,
@@ -10,7 +11,7 @@ import {
   sampaiPilih,
   terlihatUtuh,
 } from './alat';
-import { isiKode, nasywaBuka, nasywaKirim, nasywaSampaiHasil } from './alat-jauhan';
+import { isiKode, nasywaBuka, nasywaKirim, nasywaSampaiHasil, undanganContoh } from './alat-jauhan';
 
 /** Alamat selain alamat lama. Di sini namanya bisa diatur. */
 const UMUM = 'http://umum.localhost:4173';
@@ -71,42 +72,37 @@ test('mengatur nama selalu butuh kode', async ({ page }) => {
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(KODE_TIRUAN);
 });
 
-test(
-  'nama diperiksa, disimpan, dan bisa dikosongkan',
-  { tag: '@tampilan' },
-  async ({ page }, info) => {
-    await page.goto('/atur');
-    await isiKode(page, KODE_TIRUAN);
-    const nama = page.getByLabel('Nama', { exact: true });
-    const simpan = page.getByRole('button', { name: 'Simpan' });
-    await terlihatUtuh(page, 'Simpan', 'Buka photobooth');
+test('nama diperiksa, disimpan, dan bisa dikosongkan', async ({ page }) => {
+  await page.goto('/atur');
+  await isiKode(page, KODE_TIRUAN);
+  const nama = page.getByLabel('Nama', { exact: true });
+  const simpan = page.getByRole('button', { name: 'Simpan' });
+  await diSemuaLayar(page, 'atur', () => terlihatUtuh(page, 'Simpan', 'Buka photobooth'));
+  await expect(simpan).toBeDisabled();
+  for (const salah of ['Rani123', 'Namanya kepanjangan']) {
+    await nama.fill(salah);
+    await expect(page.getByText('Huruf saja, paling banyak 12.')).toBeVisible();
     await expect(simpan).toBeDisabled();
-    for (const salah of ['Rani123', 'Namanya kepanjangan']) {
-      await nama.fill(salah);
-      await expect(page.getByText('Huruf saja, paling banyak 12.')).toBeVisible();
-      await expect(simpan).toBeDisabled();
-    }
-    await nama.fill('nasywa');
-    await expect(page.getByText('11 dari 11 frame tampil.')).toBeVisible();
-    await nama.fill('  rani ');
-    await expect(page.getByText('8 dari 11 frame tampil.')).toBeVisible();
-    await simpan.click();
-    await expect(page.getByText('Sekarang tertulis Dani & Rani.')).toBeVisible();
-    await expect(nama).toHaveValue('Rani');
-    await page.screenshot({ path: info.outputPath('atur.png') });
+  }
+  await nama.fill('nasywa');
+  await expect(page.getByText('12 dari 12 frame tampil.')).toBeVisible();
+  await nama.fill('  rani ');
+  await expect(page.getByText('8 dari 12 frame tampil.')).toBeVisible();
+  await simpan.click();
+  await expect(page.getByText('Sekarang tertulis Dani & Rani.')).toBeVisible();
+  await expect(nama).toHaveValue('Rani');
 
-    await page.getByRole('button', { name: 'Buka photobooth' }).click();
-    await expect(page.getByText('Dani & Rani')).toBeVisible();
+  await page.getByRole('button', { name: 'Buka photobooth' }).click();
+  await expect(page.getByText('Dani & Rani')).toBeVisible();
 
-    await page.goto('/atur');
-    await isiKode(page, KODE_TIRUAN);
-    await page.getByRole('button', { name: 'Kosongkan nama' }).click();
-    await expect(page.getByText('Sekarang tertulis Dani & kamu.')).toBeVisible();
-    await page.goto('/');
-    await expect(page.getByText('Dani & kamu')).toBeVisible();
-    await tanpaNamaTetap(page);
-  },
-);
+  await page.goto('/atur');
+  await isiKode(page, KODE_TIRUAN);
+  await page.getByRole('button', { name: 'Kosongkan nama' }).click();
+  await expect(page.getByText('Sekarang tertulis Dani & kamu.')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('Dani & kamu')).toBeVisible();
+  await tanpaNamaTetap(page);
+});
 
 test('perangkat yang menolak menyimpan diberi tahu', async ({ page }) => {
   await page.addInitScript(() => {
@@ -127,7 +123,7 @@ test('foto bareng tanpa nama', async ({ page }) => {
   await expect(page.locator('.kartu')).toHaveCount(8);
   await expect(frameJadi(page)).toHaveCount(8);
   await tanpaNamaTetap(page);
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await page.getByRole('button', { name: 'Cetak', exact: true }).click();
   await jadi(page);
   await expect(page.getByRole('img', { name: /^Foto Dani dan kamu di frame/ })).toBeVisible();
   await tanpaNamaTetap(page);
@@ -144,13 +140,11 @@ test('foto bareng dengan nama lain, tetap sama setelah dimuat ulang', async ({ p
   const nama: string[] = [];
   for (let n = 0; n < 8; n++) {
     nama.push((await kartuTengah(page).getAttribute('aria-label')) ?? '');
-    const lanjut = page.getByRole('button', { name: 'Frame berikutnya' });
-    if (n < 7) await lanjut.click();
-    else await expect(lanjut).toBeDisabled();
+    await page.getByRole('button', { name: 'Frame berikutnya' }).click();
   }
   expect(new Set(nama).size).toBe(8);
 
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await page.getByRole('button', { name: 'Cetak', exact: true }).click();
   await jadi(page);
   const hasil = page.getByRole('img', { name: /^Foto Dani dan Rani di frame/ });
   await expect(hasil).toBeVisible();
@@ -182,7 +176,6 @@ test('nama di frame benar-benar tercetak', async ({ page }) => {
     localStorage.setItem('photobooth-nama', 'Maya');
   });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Pilih framenya' })).toBeVisible();
   expect(await sidik()).not.toBe(rani);
 });
 
@@ -249,24 +242,8 @@ test('foto jauhan tanpa nama menyapa tanpa nama', async ({ page, browser }) => {
   await tamu.context().close();
 });
 
-test('undangan lama yang belum membawa nama tetap terbuka', async ({ page, browser }) => {
-  await jamTiruan(page);
-  await page.route('**/api/undangan?berkas=nama', (jalur) =>
-    jalur.request().method() === 'PUT' ? jalur.fulfill({ status: 204 }) : jalur.continue(),
-  );
-  await page.goto('http://localhost:4173/');
-  await pilihCara(page, 'Lagi jauhan');
-  await isiKode(page, KODE_TIRUAN);
-  await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
-  await kameraHidup(page);
-  await empatFoto(page, 'Tinggal Nasywa');
-  await page.getByRole('button', { name: 'Undang Nasywa' }).click();
-  await expect(kirimKe(page, 'Nasywa')).toBeVisible({ timeout: 15_000 });
-  const alamat = await page
-    .getByRole('link', { name: /undangan$/ })
-    .evaluate((a: HTMLAnchorElement) => a.href);
-  const tamu = await nasywaBuka(browser, alamat);
-  await expect(tamu.getByRole('heading', { name: 'Hai, Nasywa' })).toBeVisible();
-  await terlihatUtuh(tamu, 'Duduk di sini');
-  await tamu.context().close();
+test('undangan lama yang belum membawa nama tetap terbuka', async ({ page }) => {
+  await page.goto(await undanganContoh(page, { nama: null }));
+  await expect(page.getByRole('heading', { name: 'Hai, Nasywa' })).toBeVisible();
+  await terlihatUtuh(page, 'Duduk di sini');
 });

@@ -11,13 +11,14 @@ import {
   sampaiHasil,
 } from './alat';
 import {
-  daniMengundang,
   daniSiapFoto,
-  nasywaBuka,
+  gambarContoh,
+  jadiNasywa,
   nasywaKirim,
   sidikGambar,
   undanganSiap,
 } from './alat-jauhan';
+import { FRAME } from './daftar-frame';
 
 /** Browser akan bertanya dulu sebelum halaman ini ditutup. */
 const akanBertanya = (page: Page) =>
@@ -84,18 +85,16 @@ test('foto bareng tetap di layar yang sama setelah dimuat ulang', async ({ page 
   await page.getByRole('button', { name: 'Lucu' }).click();
   const frame = await kartuTengah(page).getAttribute('aria-label');
   await muatUlang(page);
-  await judul(page, 'Pilih framenya');
   await expect(kartuTengah(page)).toHaveAttribute('aria-label', frame ?? '');
 
-  await page.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await page.getByRole('button', { name: 'Cetak', exact: true }).click();
   await jadi(page);
   const sebelum = await sidikGambar(page);
   await muatUlang(page);
   await jadi(page);
   expect(await sidikGambar(page)).toEqual(sebelum);
   await page.getByRole('button', { name: 'Ganti frame' }).click();
-  await judul(page, 'Pilih framenya');
-  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(11);
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(FRAME.length);
   expect(keServer).toEqual([]);
 });
 
@@ -184,7 +183,7 @@ test('Dani tetap di layar yang sama, dari foto sampai hasilnya datang', async ({
   const [id = ''] = dipakai;
   const terkirim = await page.request.put('/api/undangan?berkas=hasil', {
     headers: { 'x-undangan': id },
-    data: await gambarContoh(page),
+    data: await gambarContoh(page, 108, 192),
   });
   expect(terkirim.status()).toBe(204);
   await page.clock.runFor(15_000);
@@ -199,22 +198,9 @@ test('Dani tetap di layar yang sama, dari foto sampai hasilnya datang', async ({
   await expect(page.getByText('Gambarnya belum kamu simpan.')).toBeVisible();
 });
 
-async function gambarContoh(page: Page): Promise<Buffer> {
-  const isi = await page.evaluate(() => {
-    const kanvas = document.createElement('canvas');
-    kanvas.width = 108;
-    kanvas.height = 192;
-    kanvas.getContext('2d')?.fillRect(0, 0, 108, 192);
-    return kanvas.toDataURL('image/jpeg');
-  });
-  return Buffer.from(isi.split(',')[1] ?? '', 'base64');
-}
-
-test('Nasywa tetap di layar yang sama sampai hasilnya terkirim', async ({ page, browser }) => {
+test('Nasywa tetap di layar yang sama sampai hasilnya terkirim', async ({ page: nasywa }) => {
   test.slow();
-  const alamat = await daniMengundang(page);
-  const nasywa = await nasywaBuka(browser, alamat);
-  await nasywa.getByRole('button', { name: 'Duduk di sini' }).click();
+  const alamat = await jadiNasywa(nasywa);
   await muatUlang(nasywa);
   await judul(nasywa, 'Nah, lengkap');
   await nasywa.getByRole('button', { name: 'Nyalakan kamera' }).click();
@@ -229,8 +215,7 @@ test('Nasywa tetap di layar yang sama sampai hasilnya terkirim', async ({ page, 
   await judul(nasywa, 'Nah, ini kita');
   await nasywa.getByRole('button', { name: 'Pilih framenya' }).click();
   await muatUlang(nasywa);
-  await judul(nasywa, 'Pilih framenya');
-  await nasywa.getByRole('button', { name: 'Pakai frame ini' }).click();
+  await nasywa.getByRole('button', { name: 'Cetak', exact: true }).click();
   await jadi(nasywa);
   await muatUlang(nasywa);
   await jadi(nasywa);
