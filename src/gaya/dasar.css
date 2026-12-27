@@ -200,6 +200,15 @@ main {
   .kedua:hover:enabled {
     background: rgb(255 226 196 / 0.26);
   }
+
+  .tautan:hover:enabled {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Di kotak pertanyaan warnanya terbalik: tombol merah dengan tulisan krem. */
+  .yakin .utama:hover:enabled {
+    background: #7d1420;
+  }
 }
 
 .bawah {

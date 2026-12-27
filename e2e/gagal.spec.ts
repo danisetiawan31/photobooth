@@ -10,6 +10,7 @@ import {
   sampaiPilih,
   terlihatUtuh,
 } from './alat';
+import { FRAME } from './daftar-frame';
 
 /** Membuat percobaan kamera pertama gagal dengan kesalahan tertentu. */
 async function kameraGagalSekali(page: Page, nama: string) {
@@ -117,7 +118,7 @@ test('frame gagal dimuat, foto tetap ada dan bisa dicoba lagi', async ({ page })
   await masukKamera(page);
   await sampaiPilih(page);
   // Frame lain tetap bisa dilihat walaupun ada yang gagal.
-  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(9);
+  await expect(page.locator('.kartu canvas[data-keadaan="jadi"]')).toHaveCount(FRAME.length - 2);
   await expect(kartuTengah(page)).toContainText('Belum termuat');
   await page.getByRole('button', { name: 'Cetak', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Fotonya aman');
@@ -125,6 +126,22 @@ test('frame gagal dimuat, foto tetap ada dan bisa dicoba lagi', async ({ page })
   putus = false;
   await page.getByRole('button', { name: 'Coba lagi' }).click();
   await jadi(page);
+});
+
+test('browser yang tidak menjawab saat membuat gambar tidak menghentikan cetakan', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.toBlob = () => undefined;
+  });
+  await masukKamera(page);
+  await sampaiPilih(page);
+  await page.getByRole('button', { name: 'Cetak', exact: true }).click();
+  await jadi(page);
+  const lebar = await page
+    .getByRole('img', { name: /^Foto Dani dan Nasywa/ })
+    .evaluate((g: HTMLImageElement) => g.naturalWidth);
+  expect(lebar).toBe(1620);
 });
 
 /** Menu berbagi tiruan. Hasilnya dicatat di atribut halaman supaya bisa diperiksa. */

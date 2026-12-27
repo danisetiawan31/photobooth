@@ -8,7 +8,7 @@ import type { StatusKamera } from '../kamera/useKamera';
 import { useTayangan } from '../kamera/useTayangan';
 import { useNama } from '../nama/nama';
 import { type Mode, naskah } from '../sesi/naskah';
-import { JUMLAH_FOTO, NOMOR_POSE } from '../sesi/pose';
+import { JUMLAH_FOTO, NOMOR_POSE, POSE_BEBAS } from '../sesi/pose';
 import type { Aksi, Sesi } from '../sesi/sesi';
 import { GambarFoto } from './GambarFoto';
 import { IkonUlangi, IkonWaktu } from './Ikon';
@@ -176,7 +176,10 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
               ) : (
                 <>
                   <ContohPose mode={mode} pose={n} />
-                  <span>{n + 1}</span>
+                  <span>
+                    {n + 1}
+                    {n === POSE_BEBAS && <small>bebas</small>}
+                  </span>
                 </>
               )}
             </button>
