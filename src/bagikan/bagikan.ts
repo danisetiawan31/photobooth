@@ -1,9 +1,10 @@
 const duaAngka = (n: number) => String(n).padStart(2, '0');
 
-/** Misalnya "photobooth-2026-12-25-2130.jpg". */
-export function namaBerkas(t: Date): string {
+/** Misalnya "photobooth-2026-12-25-2130.png". Akhirannya mengikuti jenis gambarnya. */
+export function namaBerkas(t: Date, { type }: Blob): string {
+  const akhiran = type === 'image/png' ? 'png' : 'jpg';
   const hari = [t.getFullYear(), duaAngka(t.getMonth() + 1), duaAngka(t.getDate())].join('-');
-  return `photobooth-${hari}-${duaAngka(t.getHours())}${duaAngka(t.getMinutes())}.jpg`;
+  return `photobooth-${hari}-${duaAngka(t.getHours())}${duaAngka(t.getMinutes())}.${akhiran}`;
 }
 
 /** iPad modern mengaku sebagai Mac, bedanya hanya layar sentuh. */

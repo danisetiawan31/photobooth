@@ -151,8 +151,14 @@ export async function nasywaKirim(
   await expect(page.getByText('Sudah sampai ke Dani.')).toBeVisible();
 }
 
+/** Ukuran dan isi gambar hasil. Dibaca lewat kanvas, karena web melarang mengambil alamat blob. */
 export const sidikGambar = (page: Page) =>
   page.getByRole('img', { name: /^Foto Dani dan Nasywa/ }).evaluate(async (g: HTMLImageElement) => {
-    const isi = await (await fetch(g.src).catch(() => null))?.arrayBuffer();
-    return { lebar: g.naturalWidth, tinggi: g.naturalHeight, ukuran: isi?.byteLength };
+    await g.decode();
+    const k = document.createElement('canvas');
+    k.width = 90;
+    k.height = 160;
+    // Tanpa kartu grafis, karena pembulatan warnanya bisa berbeda setiap kali.
+    k.getContext('2d', { willReadFrequently: true })?.drawImage(g, 0, 0, k.width, k.height);
+    return { lebar: g.naturalWidth, tinggi: g.naturalHeight, isi: k.toDataURL() };
   });

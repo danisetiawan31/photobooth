@@ -107,9 +107,9 @@ test('dari buka tirai sampai gambar 1620x2880 tersimpan', async ({ page }) => {
   });
 
   const [unduhan] = await Promise.all([page.waitForEvent('download'), simpan.click()]);
-  expect(unduhan.suggestedFilename()).toBe('photobooth-2026-12-25-2130.jpg');
+  expect(unduhan.suggestedFilename()).toBe('photobooth-2026-12-25-2130.png');
   const isi = await readFile(await unduhan.path());
-  expect([...isi.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  expect([...isi.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   const ukuran = await page
     .getByRole('img', { name: /Boarding pass/ })
     .evaluate((g: HTMLImageElement) => [g.naturalWidth, g.naturalHeight]);

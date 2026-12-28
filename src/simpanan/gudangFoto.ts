@@ -73,14 +73,15 @@ async function pakai<T>(
 
 /** Disimpan sebagai byte, karena Blob di penyimpanan Safari pernah bermasalah. */
 export async function simpanGambar(kunci: string, gambar: Blob): Promise<void> {
-  const isi = { byte: await gambar.arrayBuffer(), waktu: Date.now() };
+  const isi = { byte: await gambar.arrayBuffer(), jenis: gambar.type, waktu: Date.now() };
   await pakai('readwrite', (g) => g.put(isi, kunci));
 }
 
 export async function bacaGambar(kunci: string): Promise<Blob | null> {
   const isi: unknown = await pakai<unknown>('readonly', (g) => g.get(kunci));
   if (typeof isi !== 'object' || isi === null || !('byte' in isi)) return null;
-  return isi.byte instanceof ArrayBuffer ? new Blob([isi.byte], { type: 'image/jpeg' }) : null;
+  const jenis = 'jenis' in isi && typeof isi.jenis === 'string' ? isi.jenis : 'image/jpeg';
+  return isi.byte instanceof ArrayBuffer ? new Blob([isi.byte], { type: jenis }) : null;
 }
 
 export async function hapusGambar(kunci: string): Promise<void> {

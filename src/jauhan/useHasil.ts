@@ -31,7 +31,7 @@ export function useHasil(id: string, { awal, catat }: Simpanan): HasilServer {
     Promise.all([ambilHasil(id), adaFotoTamu(id)]).then(
       ([gambar, foto]) => {
         const kini = new Date();
-        setHasil(buatHasil(gambar, namaBerkas(kini), kini, null));
+        setHasil(buatHasil(gambar, namaBerkas(kini, gambar), kini, null));
         setAdaFoto(foto);
         setMemuat(false);
         // Foto mentahnya sudah terkirim. Yang bisa belum disimpan sekarang adalah hasilnya.

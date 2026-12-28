@@ -58,7 +58,7 @@ export function CetakFoto(props: Props) {
   // Hasil dari sebelum halaman dimuat ulang. Hanya berlaku untuk layar pertama yang dibuka.
   const [pulih] = useState(() =>
     atur.lanjutan && awal.catatan.langkah !== 'pilih' && awal.hasil
-      ? buatHasil(awal.hasil, namaBerkas(new Date()), isian.tanggal, frame.nama)
+      ? buatHasil(awal.hasil, namaBerkas(new Date(), awal.hasil), isian.tanggal, frame.nama)
       : null,
   );
   const [hasil, setHasil] = useState<Hasil | null>(pulih);
@@ -92,7 +92,7 @@ export function CetakFoto(props: Props) {
     setCetakan('mencetak');
     try {
       const gambar = await cetak(bahan, frame, susunanUntuk(frame), isian);
-      setHasil(buatHasil(gambar, namaBerkas(new Date()), isian.tanggal, frame.nama));
+      setHasil(buatHasil(gambar, namaBerkas(new Date(), gambar), isian.tanggal, frame.nama));
       simpanHasil(gambar);
       catat({ langkah: 'hasil', tersimpan: false, terkirim: false });
       setCetakan('diam');

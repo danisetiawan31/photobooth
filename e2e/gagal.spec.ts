@@ -165,7 +165,7 @@ test('bagikan hanya mengirim satu gambar', async ({ page }) => {
   await sampaiHasil(page);
   await terlihatUtuh(page, 'Bagikan', 'Ganti frame', 'Foto lagi');
   await page.getByRole('button', { name: 'Bagikan' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/jpeg 1 files');
+  await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/png 1 files');
 });
 
 test('menu berbagi ditutup tidak dianggap gagal', async ({ page }) => {
@@ -205,7 +205,7 @@ test.describe('di iPhone', () => {
     await menuBerbagi(page, 'terkirim');
     await sampaiHasil(page);
     await page.getByRole('button', { name: /^Simpan/ }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/jpeg 1 files');
+    await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/png 1 files');
     await expect(page.getByText('pilih Simpan Gambar')).toBeVisible();
   });
 

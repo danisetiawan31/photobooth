@@ -8,7 +8,6 @@ import { jadiJpeg, jadiKanvas } from './kanvas';
 const KUNCI_TAB = 'photobooth-tab';
 const KUNCI_LAYAR = 'photobooth-layar';
 const KUNCI_SESI = 'photobooth-sesi:';
-const MUTU = 0.95;
 
 /** Catatan per tab, supaya dua tab tidak saling menimpa. */
 function baca(kunci: string): string | null {
@@ -123,7 +122,7 @@ export async function bukaSimpanan(tempat: string): Promise<Simpanan> {
   };
   const tulisFoto = (nama: string, kanvas: HTMLCanvasElement | null) => {
     antrekan(async () => {
-      if (kanvas) await simpanGambar(depan + nama, await jadiJpeg(kanvas, MUTU));
+      if (kanvas) await simpanGambar(depan + nama, await jadiJpeg(kanvas));
       else await hapusGambar(depan + nama);
     });
   };

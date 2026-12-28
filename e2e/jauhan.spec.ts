@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { KODE_TIRUAN } from '../server/tiruan';
-import { buatId } from '../shared/undangan';
+import { ALAMAT_API, buatId, HEADER_UNDANGAN } from '../shared/undangan';
 import { SKALA_CETAK } from '../src/frame/frame';
 import { LETAK } from '../src/frame/letak';
 import {
@@ -182,6 +182,13 @@ test('dari foto Dani sampai hasilnya diterima lagi', async ({ page, browser }) =
   expect(kabar).toMatch(
     /^Kursinya sudah aku isi\..*\nhttp:\/\/localhost:4173\/#tunggu=[\w-]{22}\.\d+$/,
   );
+
+  // Di HP Nasywa hasilnya PNG, tetapi yang sampai ke server harus JPEG.
+  const id = /#tunggu=([\w-]{22})/.exec(kabar)?.[1] ?? '';
+  const diServer = await page.request.get(`${ALAMAT_API}?berkas=hasil`, {
+    headers: { [HEADER_UNDANGAN]: id },
+  });
+  expect([...(await diServer.body()).subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
 
   // Tautan dari Nasywa membuka hasilnya di perangkat Dani mana pun, tanpa kode.
   const lain = await nasywaBuka(browser, kabar.split('\n')[1] ?? '');

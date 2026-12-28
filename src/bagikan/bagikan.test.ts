@@ -9,7 +9,10 @@ afterEach(() => {
 
 describe('menyimpan dan membagikan', () => {
   it('memberi nama berkas dari tanggal dan jam', () => {
-    expect(namaBerkas(new Date(2027, 0, 5, 9, 7))).toBe('photobooth-2027-01-05-0907.jpg');
+    const waktu = new Date(2027, 0, 5, 9, 7);
+    const png = new Blob(['x'], { type: 'image/png' });
+    expect(namaBerkas(waktu, png)).toBe('photobooth-2027-01-05-0907.png');
+    expect(namaBerkas(waktu, berkas)).toBe('photobooth-2027-01-05-0907.jpg');
   });
 
   it.each([

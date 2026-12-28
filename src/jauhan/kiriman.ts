@@ -84,8 +84,8 @@ export async function periksaKode(kode: string): Promise<void> {
   await minta('', { method: 'POST', kode });
 }
 
-/** Sisi terpanjang foto yang dikirim. Lebih besar daripada kotak foto di frame mana pun. */
-const SISI_KIRIM = 1600;
+/** Sisi terpanjang foto yang dikirim, sama dengan foto terbesar dari kamera. */
+const SISI_KIRIM = 1920;
 
 async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   const skala = Math.min(1, SISI_KIRIM / Math.max(foto.width, foto.height));
@@ -96,10 +96,12 @@ async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   if (!c) throw new Error('Foto gagal disiapkan');
   c.imageSmoothingQuality = 'high';
   c.drawImage(foto, 0, 0, kanvas.width, kanvas.height);
-  const gambar = await jadiJpeg(kanvas, 0.88);
-  if (gambar.size > BATAS_UKURAN) throw new Error('Foto gagal disiapkan');
-  return gambar;
+  return jadiJpeg(kanvas, BATAS_UKURAN);
 }
+
+/** Hasil di perangkat ini berupa PNG, terlalu besar untuk server, jadi yang dikirim salinan JPEG. */
+const siapKirimHasil = async (gambar: Blob): Promise<Blob> =>
+  jadiJpeg(await jadiKanvas(gambar), BATAS_UKURAN);
 
 /** Nama yang sudah diketahui, supaya layarnya tidak berkedip saat berpindah. */
 const namaDikenal = new Map<string, string>();
@@ -159,8 +161,9 @@ export async function kirimHasil(
     onMaju(i + 1);
     await minta(`?berkas=${berkas}`, { method: 'PUT', id, isi: await siapKirim(asal) });
   }
+  const salinan = await siapKirimHasil(gambar);
   const jumlah = foto.length > 0 ? `&tamu=${foto.length}` : '';
-  await minta(`?berkas=hasil${jumlah}`, { method: 'PUT', id, isi: gambar });
+  await minta(`?berkas=hasil${jumlah}`, { method: 'PUT', id, isi: salinan });
 }
 
 async function ada(id: string, berkas: Berkas): Promise<boolean> {

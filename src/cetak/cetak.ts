@@ -10,7 +10,7 @@ import {
   TINGGI_CETAK,
 } from '../frame/frame';
 import { potongTengah, SKALA_GARIS } from '../frame/potong';
-import { jadiJpeg } from '../simpanan/kanvas';
+import { jadiPng } from '../simpanan/kanvas';
 import { type Bahan, bagianFoto } from './bahan';
 import { garisDigital } from './digital';
 import { hitamPutihHangat } from './nada';
@@ -222,5 +222,5 @@ export async function cetak(
   kanvas.width = LEBAR_CETAK * SKALA_CETAK;
   kanvas.height = TINGGI_CETAK * SKALA_CETAK;
   await gambarFrame(kanvas, bahan, frame, susunan, isian, 'penuh');
-  return jadiJpeg(kanvas, 0.92);
+  return jadiPng(kanvas);
 }
