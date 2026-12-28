@@ -25,6 +25,13 @@ describe('susunan foto jauhan', () => {
     },
   );
 
+  it('hanya kotak besar Brand New Day yang boleh di luar garis batas kamera', () => {
+    const diLuar = (FRAME as readonly Frame[]).flatMap(({ id, kotak, foto, fotoJauhan = foto }) =>
+      fotoJauhan.flatMap((k, i) => (k.diLuarGaris ? [`${id}: ${kotak[i] ?? ''}`] : [])),
+    );
+    expect(diLuar).toEqual(['kota: Foto lebar atas', 'kota: Foto lebar bawah']);
+  });
+
   it('setengah hati selalu punya pasangannya', () => {
     for (const { id, fotoJauhan = [] } of BERSUSUN as readonly Frame[]) {
       const hati = fotoJauhan.filter((k) => k.pose === 0);

@@ -229,7 +229,7 @@ const PEMILIK = {
   boarding: 'D N D N',
   struk: 'DN D N N',
   laba: 'D N D N',
-  kota: 'DN D N DN',
+  kota: 'D D N N',
   pemutar: 'DN N D N',
   melodi: 'D N D N',
   konser: 'DN D DN N',

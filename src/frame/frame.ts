@@ -10,6 +10,8 @@ export interface LetakFoto extends Ukuran {
   readonly pose: NomorPose;
   /** Diisi bila kotak ini milik satu orang di foto jauhan. Selain itu, kotaknya dibagi dua. */
   readonly milik?: Orang;
+  /** Kotaknya terlalu melebar untuk satu orang, jadi tidak ikut mengecilkan garis batas kamera. */
+  readonly diLuarGaris?: true;
   readonly m: Matriks;
 }
 

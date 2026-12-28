@@ -42,7 +42,7 @@ const isi = (letak: readonly LetakTeks[], teks: string): TeksFrame[] =>
 
 const berdua = (nama: string) => `Dani & ${nama}`;
 
-type IsiKotak = Pick<LetakFoto, 'pose' | 'milik'>;
+type IsiKotak = Pick<LetakFoto, 'pose' | 'milik' | 'diLuarGaris'>;
 type Susunan = readonly [IsiKotak, IsiKotak, IsiKotak, IsiKotak];
 
 /**
@@ -159,10 +159,10 @@ export const FRAME = [
     foto: LETAK.kota.foto,
     kotak: ['Foto lebar atas', 'Kotak kecil kiri', 'Kotak kecil kanan', 'Foto lebar bawah'],
     fotoJauhan: susun(LETAK.kota.foto, [
-      { pose: 0 },
+      { pose: 3, milik: 'dani', diLuarGaris: true },
       { pose: 1, milik: 'dani' },
       { pose: 1, milik: 'nasywa' },
-      { pose: 2 },
+      { pose: 3, milik: 'nasywa', diLuarGaris: true },
     ]),
     teks: ({ tanggal: t }) => isi(LETAK.kota.teks.tanggal, tanggalPendek(t)),
     hanya: 'Nasywa',
@@ -302,13 +302,12 @@ const RASIO = KOTAK.map((k) => k.w / k.h);
 export const RASIO_SEMPIT = Math.min(...RASIO);
 export const RASIO_LEBAR = Math.max(...RASIO);
 
-/** Semua bentuk potongan yang dipakai untuk foto satu orang. */
-export const RASIO_SEORANG = FRAME.flatMap((f: Frame) => f.fotoJauhan ?? f.foto).map(
-  (k) => k.w / k.h / (k.milik ? 1 : 2),
+const KOTAK_JAUHAN = FRAME.flatMap((f: Frame) => f.fotoJauhan ?? f.foto).filter(
+  (k) => !k.diLuarGaris,
 );
+/** Semua bentuk potongan untuk foto satu orang yang menentukan garis batas kamera. */
+export const RASIO_SEORANG = KOTAK_JAUHAN.map((k) => k.w / k.h / (k.milik ? 1 : 2));
 /** Bentuk kotak yang seluruhnya milik satu orang, satu-satunya tempat untuk foto tambahan. */
-export const RASIO_SENDIRI = FRAME.flatMap((f: Frame) => f.fotoJauhan ?? f.foto)
-  .filter((k) => k.milik)
-  .map((k) => k.w / k.h);
+export const RASIO_SENDIRI = KOTAK_JAUHAN.filter((k) => k.milik).map((k) => k.w / k.h);
 /** Bentuk potongan paling sempit untuk satu orang, dipakai untuk layar kamera foto jauhan. */
 export const RASIO_PARUH = Math.min(...RASIO_SEORANG);

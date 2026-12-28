@@ -438,17 +438,17 @@ export const LETAK = {
       tanggal: [
         {
           rata: 'tengah',
-          lebar: 316,
+          lebar: 278,
           bayangan: [
             { x: 0, y: 0, kabur: 4, warna: 'rgb(255, 181, 46)' },
-            { x: 0, y: 0, kabur: 16, warna: 'rgba(255, 150, 40, 0.85)' },
+            { x: 0, y: 0, kabur: 14, warna: 'rgba(255, 150, 40, 0.85)' },
             { x: 0, y: 3, kabur: 0, warna: 'rgb(122, 42, 0)' },
           ],
-          dasar: 47,
-          jarak: 3,
-          huruf: "400 52px Bangers, Impact, 'Arial Black', sans-serif",
+          dasar: 42,
+          jarak: 2.6,
+          huruf: "400 46px Bangers, Impact, 'Arial Black', sans-serif",
           warna: '#ffe27a',
-          m: [1, 0, 0, 1, 584, 1785],
+          m: [1, 0, 0, 1, 603, 1810.8],
         },
       ],
     },
