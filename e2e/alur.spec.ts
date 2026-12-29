@@ -71,6 +71,8 @@ test('dari buka tirai sampai gambar 1620x2880 tersimpan', async ({ page }) => {
   await kameraHidup(page);
   await diSemuaLayar(page, '3-kamera', async () => {
     await terlihatUtuh(page, 'Jepret', 'Ulangi', 'Foto 4 belum diambil');
+    // Perangkat dengan satu kamera tidak perlu tombol untuk menggantinya.
+    await expect(page.getByRole('button', { name: /^Ganti ke kamera/ })).toBeHidden();
     await expect(page.getByRole('button', { name: /^Hitungan/ })).toBeInViewport({ ratio: 1 });
     await tombolKameraRenggang(page);
   });

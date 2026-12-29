@@ -1,4 +1,5 @@
 import { type IsiKotak, NOMOR_FOTO, type Susunan } from '../atur/susunan';
+import type { ArahKamera } from '../kamera/kamera';
 import type { Detik } from '../sesi/sesi';
 
 /** Layar yang sedang dibuka di dalam satu sesi foto. */
@@ -11,6 +12,8 @@ export interface Catatan {
   /** Kamera sudah pernah menyala. */
   readonly mulai: boolean;
   readonly detik: Detik;
+  /** Kamera yang terakhir dipakai. */
+  readonly arah: ArahKamera;
   readonly adaFoto: boolean;
   /** Gambarnya sudah diunduh, dibagikan, atau dikirim. */
   readonly tersimpan: boolean;
@@ -33,6 +36,7 @@ export const CATATAN_AWAL: Catatan = {
   langkah: 'foto',
   mulai: false,
   detik: 3,
+  arah: 'depan',
   adaFoto: false,
   tersimpan: false,
   terkirim: false,
@@ -85,6 +89,7 @@ export function bacaCatatan(teks: string | null): Catatan | null {
     langkah,
     mulai: benar('mulai'),
     detik: detik === 5 || detik === 10 ? detik : 3,
+    arah: nilai.get('arah') === 'belakang' ? 'belakang' : 'depan',
     adaFoto: benar('adaFoto'),
     tersimpan: benar('tersimpan'),
     terkirim: benar('terkirim'),

@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bacaMasalah, KameraTidakDidukung, mintaKamera, sambungLagi } from './kamera';
+import {
+  adaKameraLain,
+  arahAsli,
+  bacaMasalah,
+  KameraTidakDidukung,
+  mintaKamera,
+  sambungLagi,
+} from './kamera';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -46,15 +53,42 @@ describe('masalah kamera', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(1);
   });
 
-  it('meminta kamera depan tanpa suara', async () => {
+  it.each([
+    ['depan', 'user'],
+    ['belakang', 'environment'],
+  ] as const)('meminta kamera %s tanpa suara', async (arah, facingMode) => {
     const getUserMedia = vi.fn().mockResolvedValue('aliran');
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
-    await mintaKamera('lebar');
+    await mintaKamera('lebar', arah);
     expect(getUserMedia).toHaveBeenCalledWith(
       expect.objectContaining({
         audio: false,
-        video: expect.objectContaining({ facingMode: 'user' }) as unknown,
+        video: expect.objectContaining({ facingMode }) as unknown,
       }),
     );
+  });
+});
+
+describe('arah kamera', () => {
+  const aliran = (facingMode?: string) => ({
+    getVideoTracks: () => [{ getSettings: () => (facingMode === undefined ? {} : { facingMode }) }],
+  });
+  const perangkat = (...kind: string[]) => {
+    const enumerateDevices = vi.fn().mockResolvedValue(kind.map((k) => ({ kind: k })));
+    vi.stubGlobal('navigator', { mediaDevices: { enumerateDevices } });
+  };
+
+  it('mengikuti kamera yang benar-benar menyala', () => {
+    expect(arahAsli(aliran('environment'), 'belakang')).toBe('belakang');
+    expect(arahAsli(aliran('user'), 'belakang')).toBe('depan');
+    expect(arahAsli(aliran(), 'belakang')).toBe('belakang');
+  });
+
+  it('hanya bisa diganti bila ada kamera lain yang punya arah', async () => {
+    perangkat('videoinput', 'videoinput', 'audioinput');
+    expect(await adaKameraLain(aliran('user'))).toBe(true);
+    expect(await adaKameraLain(aliran())).toBe(false);
+    perangkat('videoinput', 'audioinput');
+    expect(await adaKameraLain(aliran('user'))).toBe(false);
   });
 });

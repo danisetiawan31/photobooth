@@ -175,7 +175,7 @@ interface PropsVersi {
 
 /** Dani menyusun versinya sendiri. Versi yang dikirim tamunya tidak ikut berubah. */
 function VersiDani({ foto, atur, simpanan, nama, onKembali }: PropsVersi) {
-  const kamera = useKamera('tegak');
+  const kamera = useKamera('tegak', simpanan);
   const { tambahan } = atur;
   const bahan = useMemo(
     (): Bahan => ({

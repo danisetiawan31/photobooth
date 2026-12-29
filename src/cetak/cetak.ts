@@ -10,7 +10,7 @@ import {
   TINGGI_CETAK,
 } from '../frame/frame';
 import { potongTengah, SKALA_GARIS } from '../frame/potong';
-import { jadiPng } from '../simpanan/kanvas';
+import { jadiJpeg, jadiPng } from '../simpanan/kanvas';
 import { type Bahan, bagianFoto } from './bahan';
 import { garisDigital } from './digital';
 import { hitamPutihHangat } from './nada';
@@ -212,6 +212,9 @@ export async function gambarFrame(
   if (frame.digital) gambarDigital(c, frame.digital.isi(isian.tanggal), frame.digital.m, skala);
 }
 
+const BATAS_HASIL = 5_000_000;
+
+/** PNG tanpa kompresi, atau JPEG dengan mutu tertinggi bila PNG-nya melewati batas. */
 export async function cetak(
   bahan: Bahan,
   frame: Frame,
@@ -222,5 +225,6 @@ export async function cetak(
   kanvas.width = LEBAR_CETAK * SKALA_CETAK;
   kanvas.height = TINGGI_CETAK * SKALA_CETAK;
   await gambarFrame(kanvas, bahan, frame, susunan, isian, 'penuh');
-  return jadiPng(kanvas);
+  const png = await jadiPng(kanvas);
+  return png.size <= BATAS_HASIL ? png : jadiJpeg(kanvas, BATAS_HASIL);
 }

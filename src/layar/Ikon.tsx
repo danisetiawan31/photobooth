@@ -23,6 +23,17 @@ export function IkonWaktu() {
   );
 }
 
+/** Berpindah antara kamera depan dan belakang. */
+export function IkonPutarKamera() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 11 A8 8 0 0 1 18.5 7.2 M20 13 A8 8 0 0 1 5.5 16.8" {...GARIS} />
+      <path d="M19 3 V7.5 H14.5 M5 21 V16.5 H9.5" {...GARIS} />
+      <circle cx="12" cy="12" r="2.4" {...GARIS} />
+    </svg>
+  );
+}
+
 export function IkonSalin() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -4,7 +4,7 @@ import { RASIO_LEBAR, RASIO_PARUH, RASIO_SEMPIT } from '../frame/daftar';
 import { SKALA_GARIS } from '../frame/potong';
 import { ambilFoto } from '../kamera/kamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
-import type { StatusKamera } from '../kamera/useKamera';
+import type { Kamera } from '../kamera/useKamera';
 import { useTayangan } from '../kamera/useTayangan';
 import { useNama } from '../nama/nama';
 import { type Mode, naskah } from '../sesi/naskah';
@@ -13,8 +13,10 @@ import type { Aksi, Sesi } from '../sesi/sesi';
 import { GambarFoto } from './GambarFoto';
 import { IkonUlangi, IkonWaktu } from './Ikon';
 import { Berdua, ContohPose, FotoJadi, KursiKosong } from './Pasangan';
+import { PutarKamera } from './PutarKamera';
 
 const LAMA_LIHAT = 1300;
+export const GAGAL_GANTI = 'Kamera belakangnya belum mau menyala';
 
 export const GARIS_BERDUA: CSSProperties = {
   '--sempit': RASIO_SEMPIT,
@@ -29,15 +31,14 @@ function garisSeorang(rasioKamera: number): CSSProperties {
 
 interface Props {
   readonly mode: Mode;
-  readonly status: StatusKamera;
+  readonly kamera: Kamera;
   readonly sesi: Sesi<HTMLCanvasElement>;
   readonly kirim: Dispatch<Aksi<HTMLCanvasElement>>;
-  readonly onNyalakan: () => void;
-  readonly onMacet: () => void;
 }
 
-export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: Props) {
-  const { video, siap, rasioKamera, onLoadedData } = useTayangan(status, onMacet);
+export function BidikKamera({ mode, kamera, sesi, kirim }: Props) {
+  const { status, arah, gagalGanti } = kamera;
+  const { video, siap, rasioKamera, onLoadedData } = useTayangan(status, kamera.macet);
   const { fase, pose, terakhir } = sesi;
   const aliran = status.jenis === 'hidup' ? status.aliran : null;
   const fotoIni = sesi.foto[pose];
@@ -61,7 +62,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
   useEffect(() => {
     if (fase.jenis === 'jepret') {
       const v = video.current;
-      const foto = v && ambilFoto(v, seorang ? rasioSeorang(rasioKamera) : undefined);
+      const foto = v && ambilFoto(v, arah, seorang ? rasioSeorang(rasioKamera) : undefined);
       kirim(foto ? { jenis: 'terfoto', foto } : { jenis: 'batal' });
       return;
     }
@@ -76,7 +77,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
     return () => {
       clearTimeout(jeda);
     };
-  }, [fase, kirim, seorang, rasioKamera, video]);
+  }, [fase, kirim, arah, seorang, rasioKamera, video]);
 
   const menghitung = fase.jenis === 'hitung' || fase.jenis === 'jepret';
 
@@ -84,6 +85,7 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
     <div className="bidikan">
       <video
         ref={video}
+        className={arah}
         autoPlay
         muted
         playsInline
@@ -103,10 +105,13 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
           <i />
           <i />
           {fase.jenis === 'siap' && status.jenis !== 'gagal' && (
-            <p className="saran">{siap ? kata.garis : 'Menyiapkan kamera'}</p>
+            <p className="saran">
+              {!siap ? 'Menyiapkan kamera' : gagalGanti ? GAGAL_GANTI : kata.garis}
+            </p>
           )}
         </div>
       )}
+      {fase.jenis === 'siap' && <PutarKamera kamera={kamera} siap={siap} />}
     </div>
   );
 
@@ -150,7 +155,13 @@ export function BidikKamera({ mode, status, sesi, kirim, onNyalakan, onMacet }: 
           <div className="terhenti" role="alert">
             <h2>{PESAN_MASALAH[status.masalah].judul}</h2>
             <p>{PESAN_MASALAH[status.masalah].saran}</p>
-            <button type="button" className="utama" onClick={onNyalakan}>
+            <button
+              type="button"
+              className="utama"
+              onClick={() => {
+                void kamera.nyalakan();
+              }}
+            >
               Coba lagi
             </button>
           </div>

@@ -4,7 +4,8 @@ import { ambilFoto } from '../kamera/kamera';
 import { PESAN_MASALAH } from '../kamera/masalah';
 import type { Kamera } from '../kamera/useKamera';
 import { useTayangan } from '../kamera/useTayangan';
-import { GARIS_BERDUA } from './BidikKamera';
+import { GAGAL_GANTI, GARIS_BERDUA } from './BidikKamera';
+import { PutarKamera } from './PutarKamera';
 
 const HITUNGAN = 3;
 
@@ -18,7 +19,7 @@ interface Props {
 
 /** Menjepret satu foto lagi tanpa mengganti foto yang sudah ada. */
 export function TambahFoto({ kamera, seorang, onFoto, onBatal }: Props) {
-  const { status } = kamera;
+  const { status, arah, gagalGanti } = kamera;
   const dialog = useRef<HTMLDialogElement>(null);
   const { video, siap, rasioKamera, onLoadedData } = useTayangan(status, kamera.macet);
   const [sisa, setSisa] = useState<number | null>(null);
@@ -41,14 +42,14 @@ export function TambahFoto({ kamera, seorang, onFoto, onBatal }: Props) {
         setSisa(sisa - 1);
         return;
       }
-      const foto = video.current && ambilFoto(video.current, seorang ? rasio : undefined);
+      const foto = video.current && ambilFoto(video.current, arah, seorang ? rasio : undefined);
       if (foto) onFoto(foto);
       else setSisa(null);
     }, 1000);
     return () => {
       clearTimeout(jeda);
     };
-  }, [sisa, video, seorang, rasio, onFoto]);
+  }, [sisa, video, arah, seorang, rasio, onFoto]);
 
   useEffect(() => {
     const berhenti = () => {
@@ -78,6 +79,7 @@ export function TambahFoto({ kamera, seorang, onFoto, onBatal }: Props) {
         <div className={seorang ? 'bidik seorang' : 'bidik'} style={bentuk}>
           <video
             ref={video}
+            className={arah}
             autoPlay
             muted
             playsInline
@@ -95,7 +97,9 @@ export function TambahFoto({ kamera, seorang, onFoto, onBatal }: Props) {
             <i />
             <i />
             {!siap && status.jenis !== 'gagal' && <p className="saran">Menyiapkan kamera</p>}
+            {siap && sisa === null && gagalGanti && <p className="saran">{GAGAL_GANTI}</p>}
           </div>
+          {sisa === null && <PutarKamera kamera={kamera} siap={siap} />}
           {sisa !== null && (
             <div className="hitungan" key={sisa} role="timer">
               {sisa}

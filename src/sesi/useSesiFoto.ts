@@ -29,7 +29,7 @@ export function useSesiFoto(jenis: Mode['jenis'], simpanan: Simpanan): SesiFoto 
     awal,
     ({ foto, catatan }): Sesi<HTMLCanvasElement> => sesiLanjut(foto, catatan.detik),
   );
-  const kamera = useKamera(jenis === 'bareng' ? 'lebar' : 'tegak');
+  const kamera = useKamera(jenis === 'bareng' ? 'lebar' : 'tegak', simpanan);
   const { nyalakan } = kamera;
   const tertulis = useRef(awal.foto);
 

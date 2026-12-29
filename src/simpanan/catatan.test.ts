@@ -6,6 +6,7 @@ const TENGAH: Catatan = {
   langkah: 'pilih',
   mulai: true,
   detik: 10,
+  arah: 'belakang',
   adaFoto: true,
   frame: 'panda',
   susunan: { panda: [{ foto: 4 }, { foto: 1 }], struk: [{ foto: 1, milik: 'dani' }] },
@@ -27,6 +28,7 @@ describe('catatan sesi', () => {
     const aneh = {
       langkah: 'foto',
       detik: 7,
+      arah: 'samping',
       adaFoto: 'ya',
       frame: 4,
       tanggal: 'besok',

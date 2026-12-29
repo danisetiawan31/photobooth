@@ -28,19 +28,51 @@ export function bacaMasalah(sebab: unknown): MasalahKamera {
 /** 'tegak' untuk satu orang: kamera HP memberi sudut pandang lebih luas di bentuk 4:3. */
 export type BentukKamera = 'lebar' | 'tegak';
 
+export type ArahKamera = 'depan' | 'belakang';
+
+const HADAP: Record<ArahKamera, string> = { depan: 'user', belakang: 'environment' };
+
 const UKURAN: Record<BentukKamera, MediaTrackConstraints> = {
   lebar: { width: { ideal: 1920 }, height: { ideal: 1080 } },
   tegak: { width: { ideal: 1600 }, height: { ideal: 1200 } },
 };
 
-export async function mintaKamera(bentuk: BentukKamera): Promise<MediaStream> {
+export async function mintaKamera(
+  bentuk: BentukKamera,
+  arah: ArahKamera = 'depan',
+): Promise<MediaStream> {
   if (!('mediaDevices' in navigator) || !('getUserMedia' in navigator.mediaDevices)) {
     throw new KameraTidakDidukung();
   }
   return navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: 'user', ...UKURAN[bentuk] },
+    video: { facingMode: HADAP[arah], ...UKURAN[bentuk] },
   });
+}
+
+interface BerJalur {
+  readonly getVideoTracks: () => readonly Pick<MediaStreamTrack, 'getSettings'>[];
+}
+
+const hadapAsli = (aliran: BerJalur): string =>
+  aliran.getVideoTracks()[0]?.getSettings().facingMode ?? '';
+
+/** Browser boleh memberi kamera lain bila yang diminta tidak ada, jadi yang dipakai kenyataannya. */
+export function arahAsli(aliran: BerJalur, diminta: ArahKamera): ArahKamera {
+  const hadap = hadapAsli(aliran);
+  if (hadap === HADAP.depan) return 'depan';
+  return hadap === HADAP.belakang ? 'belakang' : diminta;
+}
+
+/** Laptop dengan dua webcam tidak dihitung, karena webcam tidak punya arah. */
+export async function adaKameraLain(aliran: BerJalur): Promise<boolean> {
+  if (hadapAsli(aliran) === '') return false;
+  try {
+    const perangkat = await navigator.mediaDevices.enumerateDevices();
+    return perangkat.filter((p) => p.kind === 'videoinput').length > 1;
+  } catch {
+    return false;
+  }
 }
 
 const JEDA_COBA = 700;
@@ -49,14 +81,18 @@ const JEDA_COBA = 700;
  * Menyambung lagi kamera yang terputus. Sesaat setelah terputus, perangkat sering belum
  * terbaca atau masih dianggap terpakai, jadi dicoba beberapa kali sebelum menyerah.
  */
-export async function sambungLagi(bentuk: BentukKamera, sisa = 3): Promise<MediaStream> {
+export async function sambungLagi(
+  bentuk: BentukKamera,
+  arah: ArahKamera = 'depan',
+  sisa = 3,
+): Promise<MediaStream> {
   try {
-    return await mintaKamera(bentuk);
+    return await mintaKamera(bentuk, arah);
   } catch (sebab) {
     const masalah = bacaMasalah(sebab);
     if (sisa <= 1 || (masalah !== 'tidak-ada' && masalah !== 'dipakai')) throw sebab;
     await new Promise((lanjut) => setTimeout(lanjut, JEDA_COBA));
-    return sambungLagi(bentuk, sisa - 1);
+    return sambungLagi(bentuk, arah, sisa - 1);
   }
 }
 
@@ -64,12 +100,13 @@ export async function sambungLagi(bentuk: BentukKamera, sisa = 3): Promise<Media
 const SISI_TERPANJANG = 1920;
 
 /**
- * Mengambil area bidik seperti yang terlihat di layar, termasuk pantulan cerminnya.
+ * Mengambil area bidik seperti yang terlihat di layar. Kamera depan tercermin, yang belakang tidak.
  * Isi `rasio` bila yang disimpan harus lebih lebar daripada yang terlihat.
  * Mengembalikan null bila kamera belum memberi gambar.
  */
 export function ambilFoto(
   video: HTMLVideoElement,
+  arah: ArahKamera,
   rasio = video.clientWidth / video.clientHeight,
 ): HTMLCanvasElement | null {
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
@@ -82,8 +119,10 @@ export function ambilFoto(
   kanvas.height = Math.round(p.h * skala);
   const c = kanvas.getContext('2d');
   if (!c) return null;
-  c.translate(kanvas.width, 0);
-  c.scale(-1, 1);
+  if (arah === 'depan') {
+    c.translate(kanvas.width, 0);
+    c.scale(-1, 1);
+  }
   c.drawImage(video, p.x, p.y, p.w, p.h, 0, 0, kanvas.width, kanvas.height);
   return kanvas;
 }

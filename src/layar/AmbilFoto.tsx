@@ -53,16 +53,5 @@ export function AmbilFoto({ mode, sesiFoto, onLanjut, onUlangSemua, onGantiCara 
       />
     );
   }
-  return (
-    <BidikKamera
-      mode={mode}
-      status={kamera.status}
-      sesi={sesi}
-      kirim={kirim}
-      onNyalakan={() => {
-        void kamera.nyalakan();
-      }}
-      onMacet={kamera.macet}
-    />
-  );
+  return <BidikKamera mode={mode} kamera={kamera} sesi={sesi} kirim={kirim} />;
 }

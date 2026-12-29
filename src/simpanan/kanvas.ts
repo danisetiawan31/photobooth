@@ -1,6 +1,6 @@
 type Jenis = 'image/png' | 'image/jpeg';
 
-const BATAS_TUNGGU: Record<Jenis, number> = { 'image/png': 4000, 'image/jpeg': 2000 };
+const BATAS_TUNGGU: Record<Jenis, number> = { 'image/png': 2500, 'image/jpeg': 2000 };
 
 /** Membuat gambar saat itu juga. Layar berhenti sebentar, jadi hanya dipakai sebagai cadangan. */
 function gambarLangsung(kanvas: HTMLCanvasElement, jenis: Jenis, mutu?: number): Blob {

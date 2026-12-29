@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Simpanan } from '../simpanan/simpanan';
 import {
+  adaKameraLain,
+  arahAsli,
+  type ArahKamera,
   bacaMasalah,
   type BentukKamera,
   type MasalahKamera,
@@ -15,6 +19,12 @@ export type StatusKamera =
 
 export interface Kamera {
   readonly status: StatusKamera;
+  readonly arah: ArahKamera;
+  /** Perangkat ini punya kamera depan dan belakang. */
+  readonly bisaGanti: boolean;
+  readonly gantiArah: () => void;
+  /** Kamera belakang baru saja tidak mau menyala, jadi kembali ke depan. */
+  readonly gagalGanti: boolean;
   readonly nyalakan: () => Promise<void>;
   readonly matikan: () => void;
   /** Kamera menyala tanpa gambar: dinyalakan ulang sekali, lalu dianggap gagal. */
@@ -22,6 +32,7 @@ export interface Kamera {
 }
 
 const MATI: StatusKamera = { jenis: 'mati' };
+const LAMA_PESAN = 5000;
 
 function hentikan(aliran: MediaStream | null) {
   aliran?.getTracks().forEach((t) => {
@@ -29,8 +40,16 @@ function hentikan(aliran: MediaStream | null) {
   });
 }
 
-export function useKamera(bentuk: BentukKamera): Kamera {
+export function useKamera(
+  bentuk: BentukKamera,
+  { awal, catat }: Pick<Simpanan, 'awal' | 'catat'>,
+): Kamera {
   const [status, setStatus] = useState<StatusKamera>(MATI);
+  const [arah, setArah] = useState(awal.catatan.arah);
+  // Dibaca lewat ref supaya fungsi di bawah tidak berganti dan memicu kamera menyala dua kali.
+  const arahKini = useRef(arah);
+  const [bisaGanti, setBisaGanti] = useState(false);
+  const [gagalGanti, setGagalGanti] = useState(false);
   const aktif = useRef<MediaStream | null>(null);
   // Permintaan lama yang baru dijawab setelah ada permintaan lain harus diabaikan.
   const nomor = useRef(0);
@@ -49,36 +68,73 @@ export function useKamera(bentuk: BentukKamera): Kamera {
   }, [lepas]);
 
   const minta = useCallback(
-    async (cara: () => Promise<MediaStream>) => {
+    async (diminta: ArahKamera, cara: typeof mintaKamera = mintaKamera) => {
+      // Di iPhone, kamera lama harus dimatikan dulu sebelum yang lain bisa menyala.
       const ini = lepas({ jenis: 'menyala' });
-      try {
-        const aliran = await cara();
+      const nyala = async (tujuan: ArahKamera) => {
+        const aliran = await cara(bentuk, tujuan);
         if (ini !== nomor.current) {
           hentikan(aliran);
           return;
         }
+        const asli = arahAsli(aliran, tujuan);
         aktif.current = aliran;
+        arahKini.current = asli;
+        setArah(asli);
+        setGagalGanti(diminta === 'belakang' && asli === 'depan');
         setStatus({ jenis: 'hidup', aliran });
+        catat({ arah: asli });
+        if (await adaKameraLain(aliran)) setBisaGanti(true);
+      };
+      try {
+        try {
+          await nyala(diminta);
+        } catch (sebab) {
+          if (diminta === 'depan' || bacaMasalah(sebab) === 'ditolak') throw sebab;
+          if (ini === nomor.current) await nyala('depan');
+        }
       } catch (sebab) {
         if (ini === nomor.current) setStatus({ jenis: 'gagal', masalah: bacaMasalah(sebab) });
       }
     },
-    [lepas],
+    [lepas, bentuk, catat],
   );
 
   const nyalakan = useCallback(() => {
     sudahDiulang.current = false;
-    return minta(() => mintaKamera(bentuk));
-  }, [minta, bentuk]);
+    return minta(arahKini.current);
+  }, [minta]);
+
+  const gantiArah = useCallback(() => {
+    sudahDiulang.current = false;
+    void minta(arahKini.current === 'depan' ? 'belakang' : 'depan');
+  }, [minta]);
 
   const macet = useCallback(() => {
-    if (sudahDiulang.current) {
+    if (!sudahDiulang.current) {
+      sudahDiulang.current = true;
+      void minta(arahKini.current);
+      return;
+    }
+    if (arahKini.current === 'depan') {
       lepas({ jenis: 'gagal', masalah: 'lain' });
       return;
     }
-    sudahDiulang.current = true;
-    void minta(() => mintaKamera(bentuk));
-  }, [lepas, minta, bentuk]);
+    sudahDiulang.current = false;
+    void minta('depan').then(() => {
+      setGagalGanti(true);
+    });
+  }, [lepas, minta]);
+
+  useEffect(() => {
+    if (!gagalGanti) return;
+    const batas = setTimeout(() => {
+      setGagalGanti(false);
+    }, LAMA_PESAN);
+    return () => {
+      clearTimeout(batas);
+    };
+  }, [gagalGanti]);
 
   // Telepon masuk atau pindah aplikasi bisa mematikan kamera. Nyalakan lagi saat kembali.
   useEffect(() => {
@@ -88,7 +144,7 @@ export function useKamera(bentuk: BentukKamera): Kamera {
       if (document.visibilityState !== 'visible') return;
       if (jalur.some((t) => t.readyState === 'ended')) {
         sudahDiulang.current = false;
-        void minta(() => sambungLagi(bentuk));
+        void minta(arahKini.current, sambungLagi);
       }
     };
     document.addEventListener('visibilitychange', periksa);
@@ -101,7 +157,7 @@ export function useKamera(bentuk: BentukKamera): Kamera {
         t.removeEventListener('ended', periksa);
       });
     };
-  }, [status, minta, bentuk]);
+  }, [status, minta]);
 
   useEffect(
     () => () => {
@@ -112,5 +168,5 @@ export function useKamera(bentuk: BentukKamera): Kamera {
     [],
   );
 
-  return { status, nyalakan, matikan, macet };
+  return { status, arah, bisaGanti, gantiArah, gagalGanti, nyalakan, matikan, macet };
 }

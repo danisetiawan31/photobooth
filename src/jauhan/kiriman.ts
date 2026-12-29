@@ -99,7 +99,7 @@ async function siapKirim(foto: HTMLCanvasElement): Promise<Blob> {
   return jadiJpeg(kanvas, BATAS_UKURAN);
 }
 
-/** Hasil di perangkat ini berupa PNG, terlalu besar untuk server, jadi yang dikirim salinan JPEG. */
+/** Hasil di perangkat ini terlalu besar untuk server, jadi yang dikirim salinan JPEG. */
 const siapKirimHasil = async (gambar: Blob): Promise<Blob> =>
   jadiJpeg(await jadiKanvas(gambar), BATAS_UKURAN);
 

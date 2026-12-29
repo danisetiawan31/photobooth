@@ -426,8 +426,22 @@
   object-fit: cover;
 }
 
-.bidik video {
+.bidik video.depan {
   transform: scaleX(-1);
+}
+
+.bidik .putar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+/* Ruang di atas garis batas lebih sempit di foto jauhan. */
+.bidik.dua .putar {
+  top: 5px;
+  right: 5px;
+  width: 40px;
+  height: 40px;
 }
 
 /* Dua orang berdampingan, Dani di kiri dan Nasywa di kanan */

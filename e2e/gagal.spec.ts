@@ -12,6 +12,9 @@ import {
 } from './alat';
 import { FRAME } from './daftar-frame';
 
+/** PNG, atau JPEG bila PNG-nya lebih dari 5 MB. Tidak boleh ada teks yang ikut terkirim. */
+const SATU_GAMBAR = /^image\/(png|jpeg) 1 files$/;
+
 /** Membuat percobaan kamera pertama gagal dengan kesalahan tertentu. */
 async function kameraGagalSekali(page: Page, nama: string) {
   await page.addInitScript((n) => {
@@ -165,7 +168,7 @@ test('bagikan hanya mengirim satu gambar', async ({ page }) => {
   await sampaiHasil(page);
   await terlihatUtuh(page, 'Bagikan', 'Ganti frame', 'Foto lagi');
   await page.getByRole('button', { name: 'Bagikan' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/png 1 files');
+  await expect(page.locator('html')).toHaveAttribute('data-dibagikan', SATU_GAMBAR);
 });
 
 test('menu berbagi ditutup tidak dianggap gagal', async ({ page }) => {
@@ -205,7 +208,7 @@ test.describe('di iPhone', () => {
     await menuBerbagi(page, 'terkirim');
     await sampaiHasil(page);
     await page.getByRole('button', { name: /^Simpan/ }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-dibagikan', 'image/png 1 files');
+    await expect(page.locator('html')).toHaveAttribute('data-dibagikan', SATU_GAMBAR);
     await expect(page.getByText('pilih Simpan Gambar')).toBeVisible();
   });
 
